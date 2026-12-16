@@ -259,7 +259,19 @@ askReset.addEventListener('click', () => {
   askStatus.textContent = 'New chat started.';
 });
 
-const passage = 'Good tools make everyday routes easier to understand. A clear map, useful landmarks, and a little local knowledge can help someone get where they need to go.';
+const typingPassages = [
+  'Good tools make everyday routes easier to understand. A clear map, useful landmarks, and a little local knowledge can help someone get where they need to go.',
+  'The first jeepney was already rounding the corner when we reached the stop. We checked the route sign and waited for the next one to arrive.',
+  'A trail of rainwater ran along the pavement. By the time the shop opened, the sun had returned and the street was busy again.',
+  'Before replacing a cable, check both ends and note where it connects. A small label can save time when several wires look exactly alike.',
+  'Kai drew three boxes on the whiteboard and asked the team to describe what belonged in each one. The discussion made the next step clear.',
+  'The bakery put its fresh bread near the window. People passing by could see the trays and smell the rolls before they reached the door.',
+  'A useful map gives visitors something familiar to look for. A bridge, a market, or a school can be easier to remember than a street name.',
+  'We tested the checkout on an older phone with a slow connection. That simple exercise showed us where a shorter page would help.'
+];
+let remainingPassages = [...typingPassages];
+let passage = '';
+let passageCharacters = [];
 const typingPassage = document.getElementById('typing-passage');
 const typingInput = document.getElementById('typing-input');
 const wpmOutput = document.getElementById('typing-wpm');
@@ -289,13 +301,19 @@ function updateKeyboard() {
 let typingStart = null;
 let typingTimer;
 
-const passageCharacters = [...passage].map(character => {
-  const span = document.createElement('span');
-  span.textContent = character;
-  return span;
-});
-typingPassage.replaceChildren(...passageCharacters);
-typingInput.maxLength = passage.length;
+function loadTypingPassage() {
+  if (!remainingPassages.length) remainingPassages = [...typingPassages];
+  const choices = remainingPassages.filter(text => text !== passage);
+  passage = choices[Math.floor(Math.random() * choices.length)];
+  remainingPassages.splice(remainingPassages.indexOf(passage), 1);
+  passageCharacters = [...passage].map(character => {
+    const span = document.createElement('span');
+    span.textContent = character;
+    return span;
+  });
+  typingPassage.replaceChildren(...passageCharacters);
+  typingInput.maxLength = passage.length;
+}
 
 function updateTypingCursor() {
   const position = typingInput.selectionEnd;
@@ -324,6 +342,7 @@ function restartTyping() {
   typingInput.value = '';
   typingInput.readOnly = false;
   typingResult.textContent = '';
+  loadTypingPassage();
   updateTypingMetrics();
   updateTypingCursor();
   updateKeyboard();
