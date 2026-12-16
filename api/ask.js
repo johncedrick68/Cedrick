@@ -5,7 +5,7 @@ const { redisConfig, redisCommand, sameOrigin } = require('../lib/portfolio-serv
 const knowledge = require('../lib/portfolio-knowledge');
 
 const gatewayUrl = 'https://ai-gateway.vercel.sh/v1/chat/completions';
-const model = 'openai/gpt-4.1-mini';
+const model = 'google/gemini-2.5-flash-lite';
 const monthlyLimit = 900;
 const visitorLimit = 5;
 const unknownAnswer = 'I don’t have that information in John’s portfolio. Ask about his projects, experience, credentials, or how to contact him.';
@@ -63,8 +63,14 @@ module.exports = async function ask(req, res) {
       signal: AbortSignal.timeout(15_000)
     });
     if (!response.ok) {
-      console.warn('Portfolio AI Gateway returned status', response.status);
-      return res.status(503).json({ error: 'Ask Anything is temporarily unavailable.' });
+      const errorBody = await response.json().catch(() => null);
+      const errorCode = errorBody?.error?.code || errorBody?.error?.type;
+      const verification = [errorBody?.error?.code, errorBody?.error?.type, errorBody?.code]
+        .includes('customer_verification_required') ||
+        /customer.verification|required.*payment|verify.*payment|valid payment method/i.test(errorBody?.error?.message || '');
+      const diagnostic = typeof errorCode === 'string' && /^[a-z_]{1,64}$/.test(errorCode) ? errorCode : 'unspecified';
+      console.warn('Portfolio AI Gateway returned status', response.status, diagnostic);
+      return res.status(503).json({ error: verification ? 'AI answers are pending provider verification.' : 'AI answers are temporarily unavailable.' });
     }
 
     const completion = await response.json();

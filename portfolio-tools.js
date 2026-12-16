@@ -54,6 +54,28 @@ let utilityOpener;
 const askQuestion = document.getElementById('ask-question');
 const askAnswer = askDialog.querySelector('.ask-answer');
 
+function showPortfolioLookup(question, notice) {
+  const query = question.toLowerCase();
+  const project = [
+    [/\b(pasahero|pasa hero|jeepney|commute|commuting)\b/, 'pasahero'],
+    [/\b(lto|driver|driving|quiz)\b/, 'ltoreviewer'],
+    [/\b(1968|clothing|streetwear|storefront)\b/, 'clothing']
+  ].find(([pattern]) => pattern.test(query));
+  const message = document.createElement('p');
+  message.textContent = notice || 'AI answers are temporarily unavailable.';
+  askAnswer.replaceChildren(message);
+  if (project) {
+    const study = CASE_STUDIES[project[1]];
+    const fact = document.createElement('p');
+    fact.textContent = 'From the portfolio: ' + study.summary;
+    const link = document.createElement('a');
+    link.className = 'text-link';
+    link.href = '/projects';
+    link.textContent = 'Browse projects →';
+    askAnswer.append(fact, link);
+  }
+}
+
 const askSubmit = askDialog.querySelector('.ask-form button[type="submit"]');
 let askRequest;
 
@@ -74,7 +96,7 @@ async function answerQuestion(question) {
     const result = await response.json();
     if (askRequest !== request) return;
     if (!response.ok) {
-      askAnswer.textContent = result.error || 'Ask Anything is temporarily unavailable.';
+      showPortfolioLookup(question, result.error);
       return;
     }
     const answer = document.createElement('p');
@@ -97,7 +119,7 @@ async function answerQuestion(question) {
       askAnswer.append(sources);
     }
   } catch {
-    if (askRequest === request) askAnswer.textContent = 'Ask Anything is temporarily unavailable. Try again in a moment.';
+    if (askRequest === request) showPortfolioLookup(question);
   } finally {
     if (askRequest === request) {
       askRequest = undefined;
