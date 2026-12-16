@@ -6,21 +6,20 @@ document.body.insertAdjacentHTML('beforeend', `
       <h2 id="ask-title">Ask Anything</h2>
       <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything">Close <span aria-hidden="true">×</span></button>
     </div>
-    <div class="utility-body">
+    <div class="utility-body ask-body">
       <p class="ask-prompt">What would you like to know?</p>
-      <p class="utility-intro">Ask about projects, skills, or how to get in touch. AI answers use this portfolio as their source.</p>
-      <form class="ask-form">
-        <label class="micro-label" for="ask-question">Your question</label>
-        <input id="ask-question" type="text" maxlength="220" placeholder="Type a question about the portfolio" required autofocus>
-        <button class="button button-primary" type="submit">Ask</button>
-      </form>
       <div class="ask-suggestions" aria-label="Suggested questions">
         <button type="button">What does PasaHERO do?</button>
         <button type="button">What tools does John use?</button>
         <button type="button">How can I get in touch?</button>
       </div>
-      <div class="ask-answer" role="status" aria-atomic="true"></div>
-      <p class="ask-privacy">Your question is sent to an AI service. Leave out private information.</p>
+      <div class="ask-thread" role="region" aria-label="Conversation" tabindex="0" hidden></div>
+      <p class="ask-status" role="status"></p>
+      <form class="ask-form">
+        <input id="ask-question" aria-label="Your question" type="text" maxlength="220" placeholder="Ask about John’s work" autocomplete="off" required autofocus>
+        <button class="button button-primary" type="submit">Ask</button>
+      </form>
+      <p class="ask-privacy">Questions and recent replies are sent to Gemini. Leave out private information.</p>
     </div>
   </dialog>
   <dialog class="command-dialog utility-dialog" id="typing-dialog" aria-labelledby="typing-title">
@@ -52,9 +51,13 @@ const utilityDialogs = { ask: askDialog, typing: typingDialog };
 let utilityOpener;
 
 const askQuestion = document.getElementById('ask-question');
-const askAnswer = askDialog.querySelector('.ask-answer');
+const askThread = askDialog.querySelector('.ask-thread');
+const askStatus = askDialog.querySelector('.ask-status');
+const askPrompt = askDialog.querySelector('.ask-prompt');
+const askSuggestions = askDialog.querySelector('.ask-suggestions');
+const askHistory = [];
 
-function showPortfolioLookup(question, notice) {
+function showPortfolioLookup(askAnswer, question, notice) {
   const query = question.toLowerCase();
   const project = [
     [/\b(pasahero|pasa hero|jeepney|commute|commuting)\b/, 'pasahero'],
@@ -79,30 +82,77 @@ function showPortfolioLookup(question, notice) {
 const askSubmit = askDialog.querySelector('.ask-form button[type="submit"]');
 let askRequest;
 
+async function readAskStream(response, draw) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error('Incomplete reply');
+      pending += value;
+      const lines = pending.split('\n');
+      pending = lines.pop();
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.type === 'preview') draw(event.answer);
+        if (event.type === 'done') return event;
+        if (event.type === 'error') throw new Error('Reply failed');
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
 async function answerQuestion(question) {
-  if (!question.trim()) return;
-  askRequest?.abort();
+  question = question.trim();
+  if (!question || askRequest) return;
   const request = new AbortController();
   askRequest = request;
   askSubmit.disabled = true;
-  askAnswer.textContent = 'Looking through the portfolio…';
+  askQuestion.value = '';
+  askQuestion.placeholder = 'Ask a follow-up';
+  askPrompt.hidden = true;
+  askSuggestions.hidden = true;
+  askThread.hidden = false;
+  const turn = document.createElement('article');
+  turn.className = 'ask-turn';
+  const label = document.createElement('h3');
+  label.textContent = question;
+  const askAnswer = document.createElement('div');
+  askAnswer.className = 'ask-answer';
+  const answer = document.createElement('p');
+  answer.textContent = 'Looking through the portfolio…';
+  askAnswer.append(answer);
+  turn.append(label, askAnswer);
+  askThread.append(turn);
+  askThread.scrollTop = askThread.scrollHeight;
+  askStatus.textContent = 'Preparing an answer.';
+  const draw = text => {
+    const nearBottom = askThread.scrollHeight - askThread.scrollTop - askThread.clientHeight < 56;
+    answer.textContent = text;
+    if (nearBottom) askThread.scrollTop = askThread.scrollHeight;
+  };
   try {
     const response = await fetch('/api/ask', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson, application/json' },
+      body: JSON.stringify({ question, history: askHistory }),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(22_000)])
     });
-    const result = await response.json();
+    const result = response.headers.get('Content-Type')?.includes('application/x-ndjson')
+      ? await readAskStream(response, text => { if (askRequest === request) draw(text); })
+      : await response.json();
     if (askRequest !== request) return;
     if (!response.ok) {
-      showPortfolioLookup(question, result.error);
+      showPortfolioLookup(askAnswer, question, result.error);
+      askStatus.textContent = 'AI answer unavailable.';
       return;
     }
-    const answer = document.createElement('p');
-    answer.textContent = result.answer;
-    askAnswer.replaceChildren(answer);
+    draw(result.answer);
     if (result.sources.length) {
+      askHistory.push({ question, answer: result.answer });
+      if (askHistory.length > 3) askHistory.shift();
       const sources = document.createElement('ul');
       sources.className = 'ask-sources';
       sources.setAttribute('aria-label', 'Portfolio sources');
@@ -118,8 +168,12 @@ async function answerQuestion(question) {
       });
       askAnswer.append(sources);
     }
+    askStatus.textContent = 'Answer received. ' + result.answer;
   } catch {
-    if (askRequest === request) showPortfolioLookup(question);
+    if (askRequest === request) {
+      showPortfolioLookup(askAnswer, question);
+      askStatus.textContent = 'AI answer unavailable.';
+    }
   } finally {
     if (askRequest === request) {
       askRequest = undefined;
@@ -141,8 +195,7 @@ askDialog.querySelector('form').addEventListener('submit', event => {
 });
 askDialog.querySelectorAll('.ask-suggestions button').forEach(button => {
   button.addEventListener('click', () => {
-    askQuestion.value = button.textContent;
-    answerQuestion(askQuestion.value);
+    answerQuestion(button.textContent);
   });
 });
 
@@ -242,7 +295,13 @@ function openUtility(key, opener) {
   if (key === 'typing') restartTyping();
   else {
     askQuestion.value = '';
-    askAnswer.replaceChildren();
+    askQuestion.placeholder = 'Ask about John’s work';
+    askHistory.length = 0;
+    askThread.replaceChildren();
+    askThread.hidden = true;
+    askStatus.textContent = '';
+    askPrompt.hidden = false;
+    askSuggestions.hidden = false;
   }
   dialog.showModal();
 }

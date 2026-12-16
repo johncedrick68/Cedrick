@@ -1447,6 +1447,33 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 .ask-form input:focus { border-bottom-color: var(--ink); }
 .ask-form input::placeholder { color: var(--gray-500); opacity: 1; }
 .ask-suggestions { margin-block: .95rem; }
+.ask-suggestions[hidden] { display: none; }
+.ask-body { display: flex; flex-direction: column; }
+.ask-thread {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .25rem .25rem .85rem 0;
+  scrollbar-width: thin;
+}
+.ask-turn + .ask-turn { margin-top: 1rem; }
+.ask-turn h3 {
+  width: fit-content;
+  max-width: 90%;
+  margin: 0 0 .5rem auto;
+  padding: .45rem .7rem;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ask-turn .ask-answer { overflow-wrap: anywhere; }
+.ask-body .ask-form, .ask-body .ask-privacy { flex-shrink: 0; }
+.ask-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 560px) {
+  #ask-dialog .ask-form input { font-size: 1rem; }
+}
 .typing-metrics { max-width: 29rem; margin: 0 auto 1rem; }
 .typing-passage {
   padding: .5rem 0 .85rem;
