@@ -30,7 +30,8 @@ function setTheme(theme, event) {
   }
 
   themeTransition?.skipTransition();
-  if (!document.startViewTransition || reducedMotion.matches || resolveTheme(theme) === resolveTheme(root.dataset.theme)) {
+  const fromDialog = event.currentTarget.closest('dialog');
+  if (!document.startViewTransition || fromDialog || reducedMotion.matches || resolveTheme(theme) === resolveTheme(root.dataset.theme)) {
     commitTheme(theme);
     return;
   }

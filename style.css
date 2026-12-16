@@ -1209,6 +1209,7 @@ body:has(.command-dialog[open]) { overflow: hidden; }
     overflow-y: auto;
     overscroll-behavior: contain;
     animation: ease-in-up .24s var(--ease-out);
+    transition: background-color .2s ease, color .2s ease;
   }
   .mobile-menu-top {
     position: sticky;
@@ -1220,6 +1221,7 @@ body:has(.command-dialog[open]) { overflow: hidden; }
     min-height: 3.75rem;
     background: var(--bg);
     border-bottom: 1px solid var(--gray-200);
+    transition: background-color .2s ease, border-color .2s ease;
   }
   .mobile-menu-links { display: grid; gap: .12rem; padding-block: .85rem; }
   .mobile-menu-links a {
