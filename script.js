@@ -99,7 +99,7 @@ function followSectionLink(event, link, dismiss) {
   const heading = section?.querySelector('h2');
   if (!heading) return;
   event.preventDefault();
-  dismiss();
+  dismiss?.();
   if (location.hash !== link.hash) history.pushState(null, '', link.hash);
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
@@ -108,6 +108,20 @@ function followSectionLink(event, link, dismiss) {
 
 menu.querySelectorAll('a[data-section]').forEach(link => {
   link.addEventListener('click', event => followSectionLink(event, link, closeMenu));
+});
+document.querySelectorAll('.sidebar-nav a[data-section], .hero-project-link').forEach(link => {
+  link.addEventListener('click', event => followSectionLink(event, link));
+});
+
+const pageTop = document.getElementById('top');
+document.querySelectorAll('a[href="#top"]').forEach(link => {
+  link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== '#top') history.pushState(null, '', '#top');
+    pageTop.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  });
 });
 
 const commandShortcut = document.querySelector('[data-command-shortcut]');
