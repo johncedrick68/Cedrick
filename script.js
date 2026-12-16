@@ -102,37 +102,6 @@ function updateLocalTime() {
 updateLocalTime();
 window.setInterval(updateLocalTime, 1000);
 
-if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion.matches) {
-  document.querySelectorAll('[data-tilt]').forEach(card => {
-    let tiltFrame = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-
-    card.addEventListener('pointermove', event => {
-      pointerX = event.clientX;
-      pointerY = event.clientY;
-      if (tiltFrame) return;
-      tiltFrame = requestAnimationFrame(() => {
-        const rect = card.getBoundingClientRect();
-        const x = (pointerX - rect.left) / rect.width;
-        const y = (pointerY - rect.top) / rect.height;
-        card.style.setProperty('--tilt-x', `${(0.5 - y) * 1.8}deg`);
-        card.style.setProperty('--tilt-y', `${(x - 0.5) * 1.8}deg`);
-        card.style.setProperty('--glow-x', `${x * 100}%`);
-        card.style.setProperty('--glow-y', `${y * 100}%`);
-        tiltFrame = 0;
-      });
-    });
-
-    card.addEventListener('pointerleave', () => {
-      card.style.setProperty('--tilt-x', '0deg');
-      card.style.setProperty('--tilt-y', '0deg');
-      card.style.setProperty('--glow-x', '50%');
-      card.style.setProperty('--glow-y', '50%');
-    });
-  });
-}
-
 const commandDialog = document.getElementById('command-dialog');
 const commandInput = document.querySelector('[data-command-input]');
 const commandItems = Array.from(document.querySelectorAll('[data-command-item]'));
@@ -249,6 +218,7 @@ const CASE_STUDIES = {
     title: 'PasaHERO — AI-Assisted Multimodal Navigation',
     eyebrow: 'Capstone · 2025—present · in development',
     image: 'assets/PASAHERO.webp',
+    live: 'https://pasahero-uc.vercel.app/',
     summary: 'A commuter-first navigation platform designed around the realities of Cebu City public transportation.',
     challenge: 'Jeepney routes are difficult to understand, transfers are unclear, and commuters lack one dependable source for route, fare, and landmark guidance.',
     response: 'We designed a rule-based recommendation system that compares route availability, estimated fare, walking distance, transfers, and nearby landmarks, then presents the result through an interactive map.',
@@ -345,6 +315,11 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     if (commandDialog.open) closeCommand();
     else openCommand();
+    return;
+  }
+  if (event.key === 'Escape' && commandDialog.open) {
+    event.preventDefault();
+    closeCommand();
     return;
   }
   if (event.key === 'Escape' && menu.classList.contains('open')) closeMenu(true);
