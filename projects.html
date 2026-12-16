@@ -73,6 +73,10 @@
         <button type="button" data-utility-open="ask" aria-haspopup="dialog">Ask Anything <kbd>Alt K</kbd></button>
         <button type="button" data-utility-open="typing" aria-haspopup="dialog">Typing Test <kbd>Alt J</kbd></button>
       </div>
+      <div class="community-controls">
+        <span class="community-presence" data-presence-count>Checking live count…</span>
+        <button type="button" data-community-open aria-haspopup="dialog">Community chat <span aria-hidden="true">↗</span></button>
+      </div>
     <div class="mobile-menu-utilities">
       <span class="micro-label">Appearance</span>
       <div class="theme-switch" role="group" aria-label="Theme">
@@ -116,6 +120,10 @@
         <button type="button" data-utility-open="typing" aria-haspopup="dialog">Typing Test <kbd>Alt J</kbd></button>
       </div>
       <a class="sidebar-archive text-link" href="https://portfolio-cedrick.vercel.app/" target="_blank" rel="noopener noreferrer">Previous portfolio <span aria-hidden="true">↗</span></a>
+      <div class="community-controls">
+        <span class="community-presence" data-presence-count>Checking live count…</span>
+        <button type="button" data-community-open aria-haspopup="dialog">Community chat <span aria-hidden="true">↗</span></button>
+      </div>
       <div class="sidebar-status" aria-label="Cebu local time">
         <div><span class="status-pulse" aria-hidden="true"></span><span>Cebu, Philippines</span></div>
         <time data-local-time datetime="">--:--:-- PHT</time>
@@ -239,14 +247,15 @@
       <div class="command-group" data-command-group role="group" aria-labelledby="command-pages">
         <p class="micro-label" id="command-pages">Sections</p>
         <a href="/projects" data-command-item data-keywords="projects work builds"><span>Projects</span></a>
-        <a href="/#practice" data-command-item data-keywords="skills stack network support"><span>Technical practice</span></a>
-        <a href="/#experience" data-command-item data-keywords="experience education timeline"><span>Experience</span></a>
-        <a href="/#credentials" data-command-item data-keywords="certificates cisco credentials"><span>Credentials</span></a>
-        <a href="/#design" data-command-item data-keywords="design archive graphics"><span>Design archive</span></a>
-        <a href="/#contact" data-command-item data-keywords="contact email hire"><span>Contact</span></a>
+        <a href="/practice" data-command-item data-keywords="skills stack network support"><span>Technical practice</span></a>
+        <a href="/experience" data-command-item data-keywords="experience education timeline"><span>Experience</span></a>
+        <a href="/credentials" data-command-item data-keywords="certificates cisco credentials"><span>Credentials</span></a>
+        <a href="/design" data-command-item data-keywords="design archive graphics"><span>Design archive</span></a>
+        <a href="/contact" data-command-item data-keywords="contact email hire"><span>Contact</span></a>
       </div>
       <div class="command-group" data-command-group role="group" aria-labelledby="command-actions">
         <p class="micro-label" id="command-actions">Shortcuts</p>
+        <button type="button" data-command-item data-community-open data-keywords="chat community conversation guest"><span>Community chat</span><kbd>↵</kbd></button>
         <button type="button" data-command-item data-utility-open="ask" data-keywords="ask anything questions portfolio"><span>Ask Anything</span><kbd>Alt K</kbd></button>
         <button type="button" data-command-item data-utility-open="typing" data-keywords="typing test games speed"><span>Typing Test</span><kbd>Alt J</kbd></button>
         <a href="https://pasahero-uc.vercel.app/" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="pasahero live commute capstone"><span>Open PasaHERO</span><kbd>↗</kbd></a>
@@ -261,5 +270,6 @@
 
   <script src="script.js" defer></script>
   <script src="portfolio-tools.js" defer></script>
+  <script src="community.js" defer></script>
 </body>
 </html>

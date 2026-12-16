@@ -46,6 +46,26 @@
     {
       "source": "/projects",
       "destination": "/projects.html"
+    },
+    {
+      "source": "/practice",
+      "destination": "/practice.html"
+    },
+    {
+      "source": "/experience",
+      "destination": "/experience.html"
+    },
+    {
+      "source": "/credentials",
+      "destination": "/credentials.html"
+    },
+    {
+      "source": "/design",
+      "destination": "/design.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
     }
   ]
 }

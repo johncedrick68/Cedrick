@@ -66,21 +66,21 @@ function findPortfolioAnswer(question) {
     return [/\b(role|built|contribute)\b/.test(query) ? study.role : study.summary, study.live, 'Open live project'];
   }
   if (/\b(email|contact|touch|reach|hire|hiring|internship|available|collaborate)\b/.test(query)) {
-    return ['Email johncedricklibradilla@gmail.com for internships, IT support, freelance work, or collaborations.', '/#contact', 'Contact John'];
+    return ['Email johncedricklibradilla@gmail.com for internships, IT support, freelance work, or collaborations.', '/contact', 'Contact John'];
   }
   if (/\b(resume|résumé|cv)\b/.test(query)) {
     return ['John’s résumé covers his education, technical skills, and project experience.', '/John_Cedrick_Libradilla_Resume%202.pdf', 'Open résumé'];
   }
   if (/\b(skill|skills|stack|tools|technology|technologies|networking)\b/.test(query)) {
-    return ['John works with Cisco IOS and Packet Tracer for networking, Windows and Linux for support, React and Node.js for web apps, and Figma for design.', '/#practice', 'Technical practice'];
+    return ['John works with Cisco IOS and Packet Tracer for networking, Windows and Linux for support, React and Node.js for web apps, and Figma for design.', '/practice', 'Technical practice'];
   }
   if (/\b(experience|education|school|student|degree|university|who)\b/.test(query)) {
-    return ['John Cedrick Libradilla is a Cebu-based IT technician and full-stack developer studying Information Technology at the University of Cebu.', '/#experience', 'View experience'];
+    return ['John Cedrick Libradilla is a Cebu-based IT technician and full-stack developer studying Information Technology at the University of Cebu.', '/experience', 'View experience'];
   }
   if (/\b(project|projects|portfolio|work|built|build)\b/.test(query)) {
     return ['The portfolio features PasaHERO, a Cebu commute planner, alongside LTO Reviewer and 1968 Clothing.', '/projects', 'Browse projects'];
   }
-  return ['I couldn’t find an answer in the portfolio. Try asking about PasaHERO, John’s skills, or how to contact him.', '/#contact', 'Contact John'];
+  return ['I couldn’t find an answer in the portfolio. Try asking about PasaHERO, John’s skills, or how to contact him.', '/contact', 'Contact John'];
 }
 
 function answerQuestion(question) {

@@ -262,38 +262,52 @@ document.querySelector('[data-command-theme]').addEventListener('click', event =
 
 const portraitArea = document.querySelector('[data-portrait-area]');
 if (portraitArea) {
-  const portraitPointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const portraitHero = portraitArea.closest('.hero');
+  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const directions = new Image();
+  const gazeSource = portraitArea.dataset.portraitSource;
+  let ready = false;
   let portraitFrame = 0;
-  let portraitPosition;
-
-  portraitArea.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || reducedMotion.matches || !portraitPointer.matches) return;
-    portraitPosition = { x: event.clientX, y: event.clientY };
-    if (portraitFrame) return;
-    portraitFrame = requestAnimationFrame(() => {
-      portraitFrame = 0;
-      const rect = portraitArea.getBoundingClientRect();
-      const x = (portraitPosition.x - rect.left) / rect.width - 0.5;
-      const y = (portraitPosition.y - rect.top) / rect.height - 0.5;
-      portraitArea.style.setProperty('--portrait-x', `${x * 10}px`);
-      portraitArea.style.setProperty('--portrait-y', `${y * 8}px`);
-      portraitArea.style.setProperty('--portrait-tilt-x', `${-y * 8}deg`);
-      portraitArea.style.setProperty('--portrait-tilt-y', `${x * 10}deg`);
-    });
-  });
+  let pointer;
 
   function resetPortrait() {
     cancelAnimationFrame(portraitFrame);
     portraitFrame = 0;
-    for (const property of ['x', 'y', 'tilt-x', 'tilt-y']) {
-      portraitArea.style.removeProperty(`--portrait-${property}`);
-    }
+    pointer = null;
+    delete portraitArea.dataset.gaze;
   }
 
-  portraitArea.addEventListener('pointerleave', resetPortrait);
-  portraitArea.addEventListener('pointercancel', resetPortrait);
+  function renderPortrait() {
+    portraitFrame = 0;
+    if (!pointer || !ready) return;
+    const rect = portraitArea.getBoundingClientRect();
+    const x = (pointer.x - rect.left) / rect.width - 0.5;
+    const y = (pointer.y - rect.top) / rect.height - 0.5;
+    if (Math.abs(x) < .12 && Math.abs(y) < .12) {
+      delete portraitArea.dataset.gaze;
+      return;
+    }
+    const column = x < -.15 ? 0 : x > .15 ? 2 : 1;
+    const row = y < 0 ? 0 : 1;
+    portraitArea.style.setProperty('--gaze-x', `${column * 50}%`);
+    portraitArea.style.setProperty('--gaze-y', `${row * 100}%`);
+    portraitArea.dataset.gaze = `${row ? 'down' : 'up'}-${['left', 'center', 'right'][column]}`;
+  }
+
+  directions.addEventListener('load', () => {
+    ready = true;
+    renderPortrait();
+  }, { once: true });
+  portraitHero.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || reducedMotion.matches || !finePointer.matches) return;
+    pointer = { x: event.clientX, y: event.clientY };
+    if (!directions.getAttribute('src')) directions.src = gazeSource;
+    if (!portraitFrame) portraitFrame = requestAnimationFrame(renderPortrait);
+  });
+  portraitHero.addEventListener('pointerleave', resetPortrait);
+  portraitHero.addEventListener('pointercancel', resetPortrait);
   reducedMotion.addEventListener('change', resetPortrait);
-  portraitPointer.addEventListener('change', resetPortrait);
+  finePointer.addEventListener('change', resetPortrait);
 }
 
 const entranceItems = document.querySelectorAll('.proof-grid, .project-card');

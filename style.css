@@ -424,11 +424,18 @@ main { margin-left: var(--sidebar); }
   pointer-events: none;
 }
 
+.portrait-area { position: relative; }
+.portrait-direction { display: none; }
+
 @media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .profile-photo {
-    transform: translate(var(--portrait-x, 0px), var(--portrait-y, 0px))
-      rotateX(var(--portrait-tilt-x, 0deg)) rotateY(var(--portrait-tilt-y, 0deg));
-    transition: transform .34s var(--ease-out);
+  .portrait-area[data-gaze] .profile-photo { opacity: 0; }
+  .portrait-area[data-gaze] .portrait-direction {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: url("assets/portrait-directions.webp") var(--gaze-x) var(--gaze-y) / 300% 200% no-repeat;
+    mask-image: linear-gradient(black 58%, rgb(0 0 0 / 72%) 76%, transparent 99%);
+    pointer-events: none;
   }
 }
 
@@ -1345,3 +1352,66 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   .projects-catalog .project-grid .project-card { grid-template-columns: minmax(0, 1fr); }
   .projects-catalog .project-grid .project-image { width: min(9.5rem, 100%); }
 }
+
+.detail-back { display: inline-block; margin-top: clamp(1.5rem, 5vw, 3.5rem); }
+.detail-page-section { padding-top: 1.25rem; }
+.detail-page-section h1 {
+  margin: 0;
+  font: 400 clamp(1.75rem, 4vw, 2.55rem)/1.2 var(--font-display);
+}
+.section-detail .micro-label { color: var(--gray-500); }
+.community-controls { display: grid; gap: .2rem; padding-block: .3rem; }
+.community-presence { color: var(--gray-500); font: 400 .69rem/1.45 var(--font-mono); }
+.community-presence[data-online]::before {
+  display: inline-block;
+  width: .36rem;
+  height: .36rem;
+  margin-inline-end: .42rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.community-controls button {
+  justify-self: start;
+  min-height: 2.25rem;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  font: 400 .73rem/1.4 var(--font-mono);
+  cursor: pointer;
+}
+.community-controls button:hover { text-decoration: underline; text-underline-offset: .2em; }
+.community-body [hidden] { display: none; }
+.community-description, .community-status { color: var(--gray-500); font-size: .82rem; }
+.community-status:empty { display: none; }
+.community-body form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .35rem .6rem;
+  margin-block: .8rem .3rem;
+}
+.community-body label { grid-column: 1 / -1; color: var(--gray-500); font: 400 .7rem/1.4 var(--font-mono); }
+.community-body input {
+  width: 100%;
+  min-width: 0;
+  padding: .65rem;
+  color: var(--ink);
+  background: var(--gray-50);
+  border: 1px solid var(--gray-300);
+  border-radius: 8px;
+  font: 400 1rem/1.4 var(--font-mono);
+}
+.community-messages {
+  max-height: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.community-messages li { padding: .6rem .4rem; border-bottom: 1px solid var(--gray-200); overflow-wrap: anywhere; }
+.community-messages strong, .community-messages time { margin-inline-end: .55rem; font: 400 .7rem/1.4 var(--font-mono); }
+.community-messages time { color: var(--gray-500); }
+.community-messages p { margin: .2rem 0 0; font-size: .86rem; }
