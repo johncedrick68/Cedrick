@@ -286,48 +286,75 @@ function openCaseStudy(key) {
     : '';
 
   caseContent.innerHTML = `
-    <p class="dialog-eyebrow">${study.eyebrow}</p>
-    <h2 id="case-dialog-title">${study.title}</h2>
-    <p class="dialog-summary">${study.summary}</p>
-    <img class="dialog-hero" src="${study.image}" alt="${study.title} project preview">
+    <div class="case-intro">
+      <div>
+        <p class="dialog-eyebrow">${study.eyebrow}</p>
+        <h2 id="case-dialog-title">${study.title}</h2>
+        <p class="dialog-summary">${study.summary}</p>
+        ${(liveLink || featureLink) ? `<div class="dialog-actions">${liveLink}${featureLink}</div>` : ''}
+      </div>
+      <img class="dialog-hero" src="${study.image}" alt="${study.title} project preview">
+    </div>
     ${caseBlock('Challenge', study.challenge)}
     ${caseBlock('Response', study.response)}
     ${caseBlock('My role', study.role)}
     <section class="case-block"><h3>Stack</h3><ul>${tags}</ul></section>
-    ${(liveLink || featureLink) ? `<div class="dialog-actions">${liveLink}${featureLink}</div>` : ''}
   `;
   caseDialog.showModal();
+  caseDialog.scrollTop = 0;
 }
 
 document.querySelectorAll('[data-case-study]').forEach(button => {
   button.addEventListener('click', () => openCaseStudy(button.dataset.caseStudy));
 });
 
-caseClose.addEventListener('click', () => caseDialog.close());
-caseDialog.addEventListener('click', event => {
-  if (event.target === caseDialog) caseDialog.close();
-});
-
 const imageDialog = document.getElementById('image-dialog');
 const dialogImage = document.querySelector('[data-dialog-image]');
 const dialogCaption = document.querySelector('[data-image-caption]');
+const imageCount = document.querySelector('[data-image-count]');
+const galleryItems = [...document.querySelectorAll('[data-gallery] button')];
+let currentImage = 0;
 
-document.querySelectorAll('[data-gallery] button').forEach(button => {
+function showArchiveImage(index) {
+  currentImage = (index + galleryItems.length) % galleryItems.length;
+  const { image, caption } = galleryItems[currentImage].dataset;
+  dialogImage.src = image;
+  dialogCaption.textContent = caption;
+  imageCount.textContent = `${currentImage + 1} / ${galleryItems.length}`;
+}
+
+galleryItems.forEach((button, index) => {
   button.addEventListener('click', () => {
-    dialogImage.src = button.dataset.image;
-    dialogImage.alt = button.dataset.caption;
-    dialogCaption.textContent = button.dataset.caption;
+    showArchiveImage(index);
     imageDialog.showModal();
+    imageDialog.scrollTop = 0;
   });
 });
 
-document.querySelector('[data-image-close]').addEventListener('click', () => imageDialog.close());
-imageDialog.addEventListener('click', event => {
-  if (event.target === imageDialog) imageDialog.close();
+document.querySelector('[data-image-previous]').addEventListener('click', () => showArchiveImage(currentImage - 1));
+document.querySelector('[data-image-next]').addEventListener('click', () => showArchiveImage(currentImage + 1));
+imageDialog.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  showArchiveImage(currentImage + (event.key === 'ArrowRight' ? 1 : -1));
 });
+
+for (const [dialog, closeButton] of [[caseDialog, caseClose], [imageDialog, document.querySelector('[data-image-close]')]]) {
+  let backdropPress = false;
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('pointerdown', event => {
+    backdropPress = event.target === dialog;
+  });
+  dialog.addEventListener('click', event => {
+    if (backdropPress && event.target === dialog) dialog.close();
+    backdropPress = false;
+  });
+}
 
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    if (caseDialog.open || imageDialog.open) return;
     event.preventDefault();
     if (commandDialog.open) closeCommand();
     else openCommand();

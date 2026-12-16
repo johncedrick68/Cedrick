@@ -177,7 +177,7 @@
 
         <div class="project-list">
           <article class="project-card project-featured">
-            <button class="project-image" type="button" data-case-study="pasahero" aria-label="Read the PasaHERO case study">
+            <button class="project-image" type="button" data-case-study="pasahero" aria-haspopup="dialog" aria-label="Read the PasaHERO case study">
               <img src="assets/PASAHERO.webp" alt="PasaHERO route-planning interface" width="1254" height="1254" loading="lazy" decoding="async">
             </button>
             <div class="project-content">
@@ -190,14 +190,14 @@
               </ul>
               <div class="project-links">
                 <a class="button button-primary" href="https://pasahero-uc.vercel.app/" target="_blank" rel="noopener noreferrer">Open PasaHERO ↗</a>
-                <button class="case-link" type="button" data-case-study="pasahero">Read case study <span aria-hidden="true">↗</span></button>
+                <button class="case-link" type="button" data-case-study="pasahero" aria-haspopup="dialog">Read case study <span aria-hidden="true">↗</span></button>
               </div>
             </div>
           </article>
 
           <div class="project-grid">
             <article class="project-card">
-              <button class="project-image" type="button" data-case-study="ltoreviewer" aria-label="Read the LTO Reviewer case study">
+              <button class="project-image" type="button" data-case-study="ltoreviewer" aria-haspopup="dialog" aria-label="Read the LTO Reviewer case study">
                 <img src="assets/bettergovfeaturesreviewer.webp" alt="LTO Reviewer quiz application" width="2048" height="1817" loading="lazy" decoding="async">
               </button>
               <div class="project-content">
@@ -207,7 +207,7 @@
                 <p>A mobile-first LTO exam reviewer with instant explanations, featured by BetterGov.</p>
                 <ul class="tag-list" aria-label="LTO Reviewer technologies"><li>Next.js</li><li>TypeScript</li><li>Playwright</li></ul>
                 <div class="project-links">
-                  <button class="case-link" type="button" data-case-study="ltoreviewer">case study <span>↗</span></button>
+                  <button class="case-link" type="button" data-case-study="ltoreviewer" aria-haspopup="dialog">case study <span>↗</span></button>
                   <a href="https://www.facebook.com/share/p/1PLsyqtzPx/" target="_blank" rel="noopener noreferrer">BetterGov feature ↗</a>
                   <a href="https://quizziz-cedrick.vercel.app/" target="_blank" rel="noopener noreferrer">live site ↗</a>
                 </div>
@@ -215,7 +215,7 @@
             </article>
 
             <article class="project-card">
-              <button class="project-image" type="button" data-case-study="clothing" aria-label="Read the 1968 Clothing case study">
+              <button class="project-image" type="button" data-case-study="clothing" aria-haspopup="dialog" aria-label="Read the 1968 Clothing case study">
                 <img src="assets/1968 CLOTHING LANDING PAGE.webp" alt="1968 Clothing ecommerce landing page" width="1890" height="913" loading="lazy" decoding="async">
               </button>
               <div class="project-content">
@@ -225,7 +225,7 @@
                 <p>A responsive streetwear storefront built around product photography and direct navigation.</p>
                 <ul class="tag-list" aria-label="1968 Clothing technologies"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
                 <div class="project-links">
-                  <button class="case-link" type="button" data-case-study="clothing">case study <span>↗</span></button>
+                  <button class="case-link" type="button" data-case-study="clothing" aria-haspopup="dialog">case study <span>↗</span></button>
                   <a href="https://1968-clothing.vercel.app/" target="_blank" rel="noopener noreferrer">live site ↗</a>
                 </div>
               </div>
@@ -460,15 +460,28 @@
     </div>
   </main>
 
-  <dialog class="case-dialog" id="case-dialog" aria-labelledby="case-dialog-title">
-    <div class="dialog-bar"><span class="micro-label">Case study</span><button type="button" data-dialog-close>close ×</button></div>
+  <dialog class="case-dialog detail-dialog" id="case-dialog" aria-labelledby="case-dialog-title">
+    <div class="dialog-bar">
+      <span class="micro-label">Case study</span>
+      <button class="dialog-control" type="button" data-dialog-close aria-label="Close case study" autofocus>Close <span aria-hidden="true">×</span></button>
+    </div>
     <div class="dialog-content" data-dialog-content></div>
   </dialog>
 
-  <dialog class="image-dialog" id="image-dialog" aria-labelledby="image-caption">
-    <button class="image-close" type="button" data-image-close aria-label="Close image viewer">close ×</button>
-    <img data-dialog-image src="assets/prism.webp" alt="" loading="lazy" decoding="async">
-    <p id="image-caption" data-image-caption></p>
+  <dialog class="image-dialog detail-dialog" id="image-dialog" aria-labelledby="image-caption">
+    <div class="dialog-bar">
+      <span class="micro-label">Design archive</span>
+      <button class="dialog-control" type="button" data-image-close aria-label="Close image viewer" autofocus>Close <span aria-hidden="true">×</span></button>
+    </div>
+    <figure class="image-stage">
+      <img data-dialog-image alt="" decoding="async">
+      <figcaption id="image-caption" data-image-caption aria-live="polite"></figcaption>
+    </figure>
+    <div class="image-navigation" aria-label="Archive navigation">
+      <button class="dialog-control" type="button" data-image-previous aria-label="Previous artwork"><span aria-hidden="true">←</span> Previous</button>
+      <span class="micro-label image-count" data-image-count></span>
+      <button class="dialog-control" type="button" data-image-next aria-label="Next artwork">Next <span aria-hidden="true">→</span></button>
+    </div>
   </dialog>
 
   <dialog class="command-dialog" id="command-dialog" aria-labelledby="command-title">
