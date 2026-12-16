@@ -23,8 +23,14 @@
   <script>
     (() => {
       document.documentElement.classList.add('js');
-      const saved = localStorage.getItem('portfolio-theme') || 'system';
-      document.documentElement.dataset.theme = saved;
+      let theme = 'system';
+      try {
+        const saved = localStorage.getItem('portfolio-theme');
+        if (saved === 'light' || saved === 'dark') theme = saved;
+      } catch {
+        // Use the system preference when storage is unavailable.
+      }
+      document.documentElement.dataset.theme = theme;
     })();
   </script>
   <link rel="stylesheet" href="style.css">
@@ -150,7 +156,7 @@
   </aside>
 
   <main id="main-content">
-    <div class="content-shell" id="top">
+    <div class="content-shell" id="top" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
         <figure class="profile-photo">
           <img src="assets/Profile Picture.webp" alt="John Cedrick Libradilla" width="1254" height="1254" fetchpriority="high">
@@ -460,10 +466,18 @@
         </div>
       </section>
 
-      <footer>
-        <span>© <span data-year>2026</span> John Cedrick Libradilla</span>
-        <span>Designed and built in Cebu, Philippines</span>
-        <a href="#top">back to top ↑</a>
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div class="footer-credit">
+            <span>© <span data-year>2026</span> John Cedrick Libradilla</span>
+            <span>Designed and built in Cebu, Philippines</span>
+          </div>
+          <nav class="footer-links" aria-label="Footer links">
+            <a href="https://github.com/johncedrick68" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+            <a href="https://www.linkedin.com/in/john-cedrick-libradilla-1b2265426/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+            <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+          </nav>
+        </div>
       </footer>
     </div>
   </main>

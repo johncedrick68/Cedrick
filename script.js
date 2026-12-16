@@ -5,40 +5,57 @@ const root = document.documentElement;
 const themeOptions = document.querySelectorAll('[data-theme-opt]');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+let requestedTheme = root.dataset.theme || 'system';
+let themeTransition;
+
 function commitTheme(theme) {
-  const nextTheme = THEMES.includes(theme) ? theme : 'system';
-  root.dataset.theme = nextTheme;
-  localStorage.setItem('portfolio-theme', nextTheme);
+  root.dataset.theme = theme;
   themeOptions.forEach(button => {
-    const isActive = button.dataset.themeOpt === nextTheme;
-    button.classList.toggle('is-active', isActive);
-    button.setAttribute('aria-pressed', String(isActive));
+    button.setAttribute('aria-pressed', String(button.dataset.themeOpt === theme));
   });
 }
 
-function setTheme(theme, event = null) {
-  const nextTheme = THEMES.includes(theme) ? theme : 'system';
-  const target = event?.currentTarget;
-  const rect = target?.getBoundingClientRect();
-  const x = event?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
-  const y = event?.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+function resolveTheme(theme) {
+  return theme === 'system' ? (systemTheme.matches ? 'dark' : 'light') : theme;
+}
+
+function setTheme(theme, event) {
+  if (!THEMES.includes(theme) || theme === requestedTheme) return;
+  requestedTheme = theme;
+  try {
+    localStorage.setItem('portfolio-theme', theme);
+  } catch {
+    // The current page can still change appearance.
+  }
+
+  themeTransition?.skipTransition();
+  if (!document.startViewTransition || reducedMotion.matches || resolveTheme(theme) === resolveTheme(root.dataset.theme)) {
+    commitTheme(theme);
+    return;
+  }
+
+  const rect = event.currentTarget.getBoundingClientRect();
+  const pointerInput = event.detail > 0;
+  const x = pointerInput ? event.clientX : rect.left + rect.width / 2;
+  const y = pointerInput ? event.clientY : rect.top + rect.height / 2;
   root.style.setProperty('--theme-x', `${x}px`);
   root.style.setProperty('--theme-y', `${y}px`);
 
-  if (document.startViewTransition && !reducedMotion.matches && event) {
-    document.startViewTransition(() => commitTheme(nextTheme));
-  } else {
-    commitTheme(nextTheme);
-  }
+  const transition = document.startViewTransition(() => {
+    if (requestedTheme === theme) commitTheme(theme);
+  });
+  themeTransition = transition;
+  transition.finished.then(() => {
+    if (themeTransition === transition) themeTransition = undefined;
+  });
 }
 
-function cycleTheme(event = null) {
-  const currentIndex = THEMES.indexOf(root.dataset.theme);
-  setTheme(THEMES[(currentIndex + 1) % THEMES.length], event);
+function cycleTheme(event) {
+  setTheme(THEMES[(THEMES.indexOf(requestedTheme) + 1) % THEMES.length], event);
 }
 
-commitTheme(root.dataset.theme || 'system');
-
+commitTheme(requestedTheme);
 themeOptions.forEach(button => {
   button.addEventListener('click', event => setTheme(button.dataset.themeOpt, event));
 });
