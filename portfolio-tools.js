@@ -10,19 +10,19 @@ document.body.insertAdjacentHTML('beforeend', `
       </div>
     </div>
     <div class="utility-body ask-body">
-      <p class="ask-prompt">What would you like to know?</p>
-      <div class="ask-suggestions" aria-label="Suggested questions">
-        <button type="button">What does PasaHERO do?</button>
-        <button type="button">What tools does John use?</button>
-        <button type="button">How can I get in touch?</button>
-      </div>
+      <p class="ask-prompt">Ask about my work</p>
       <div class="ask-thread" role="region" aria-label="Conversation" tabindex="0" hidden></div>
       <div class="ask-suggestions ask-followups" role="group" aria-label="Suggested follow-up questions" hidden></div>
       <p class="ask-status" role="status"></p>
       <form class="ask-form">
-        <input id="ask-question" aria-label="Your question" type="text" maxlength="220" placeholder="Ask about John’s work" autocomplete="off" required autofocus>
+        <input id="ask-question" aria-label="Your question" type="text" maxlength="220" placeholder="Type a question…" autocomplete="off" required autofocus>
         <button class="button button-primary" type="submit">Ask</button>
       </form>
+      <div class="ask-suggestions" role="group" aria-label="Suggested questions">
+        <button type="button">What does PasaHERO do?</button>
+        <button type="button">What tools does John use?</button>
+        <button type="button">How can I get in touch?</button>
+      </div>
       <p class="ask-privacy">Questions and recent replies are sent to Gemini. Leave out private information.</p>
     </div>
   </dialog>
@@ -117,7 +117,7 @@ function resetAsk() {
   askRequest = undefined;
   askSubmit.disabled = false;
   askQuestion.value = '';
-  askQuestion.placeholder = 'Ask about John’s work';
+  askQuestion.placeholder = 'Type a question…';
   askHistory.length = 0;
   askedQuestions.clear();
   askThread.replaceChildren();
