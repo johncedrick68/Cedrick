@@ -47,26 +47,50 @@ const menu = document.getElementById('mobile-menu');
 const menuToggle = document.querySelector('.menu-toggle');
 const menuClose = document.querySelector('.menu-close');
 
+const compactNav = window.matchMedia('(max-width: 1023px)');
+
 function openMenu() {
-  menu.classList.add('open');
-  menu.setAttribute('aria-hidden', 'false');
+  if (menu.open) return;
+  menu.showModal();
   menuToggle.setAttribute('aria-expanded', 'true');
   document.body.classList.add('menu-open');
   menuClose.focus();
 }
 
-function closeMenu(restoreFocus = false) {
-  if (!menu.classList.contains('open')) return;
-  menu.classList.remove('open');
-  menu.setAttribute('aria-hidden', 'true');
+function closeMenu() {
+  if (!menu.open) return;
+  menu.close();
+  syncMenuState();
+}
+
+function syncMenuState() {
+  if (menu.open) return;
   menuToggle.setAttribute('aria-expanded', 'false');
   document.body.classList.remove('menu-open');
-  if (restoreFocus) menuToggle.focus();
 }
 
 menuToggle.addEventListener('click', openMenu);
-menuClose.addEventListener('click', () => closeMenu(true));
-menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => closeMenu(false)));
+menuClose.addEventListener('click', closeMenu);
+menu.addEventListener('close', syncMenuState);
+compactNav.addEventListener('change', event => {
+  if (!event.matches) closeMenu();
+});
+menu.querySelectorAll('a[data-section]').forEach(link => {
+  link.addEventListener('click', event => {
+    const section = document.getElementById(link.dataset.section);
+    const heading = section?.querySelector('h2');
+    if (!heading) return;
+    event.preventDefault();
+    closeMenu();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    section.scrollIntoView();
+  });
+});
+
+const commandShortcut = document.querySelector('[data-command-shortcut]');
+if (/Mac|iPhone|iPad/.test(navigator.platform)) commandShortcut.textContent = '⌘ K';
 
 const progressBar = document.querySelector('[data-scroll-progress]');
 let scrollFrame = 0;
@@ -75,6 +99,7 @@ function updateScrollProgress() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
   const progress = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0;
   progressBar.style.transform = `scaleX(${progress})`;
+  updateCurrentSection();
   scrollFrame = 0;
 }
 
@@ -82,7 +107,7 @@ window.addEventListener('scroll', () => {
   if (scrollFrame) return;
   scrollFrame = requestAnimationFrame(updateScrollProgress);
 }, { passive: true });
-updateScrollProgress();
+window.addEventListener('resize', updateScrollProgress);
 
 const localTime = document.querySelector('[data-local-time]');
 const manilaClock = new Intl.DateTimeFormat('en-PH', {
@@ -132,7 +157,7 @@ function filterCommands() {
 }
 
 function openCommand() {
-  closeMenu(false);
+  closeMenu();
   commandInput.value = '';
   filterCommands();
   commandDialog.showModal();
@@ -175,42 +200,32 @@ document.querySelector('[data-command-theme]').addEventListener('click', event =
   closeCommand();
 });
 
-const revealElements = document.querySelectorAll('.reveal');
-if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('in');
-      observer.unobserve(entry.target);
+const entranceItems = document.querySelectorAll('.hero, .proof-grid, .project-card');
+if ('IntersectionObserver' in window && !reducedMotion.matches) {
+  const entranceObserver = new IntersectionObserver(entries => {
+    entries.forEach(({ target, isIntersecting }) => {
+      if (!isIntersecting) return;
+      target.classList.add('entering');
+      entranceObserver.unobserve(target);
     });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-  revealElements.forEach((element, index) => {
-    element.style.transitionDelay = `${Math.min(index * 70, 330)}ms`;
-    revealObserver.observe(element);
-  });
-} else {
-  revealElements.forEach(element => element.classList.add('in'));
+  }, { threshold: 0.12 });
+  entranceItems.forEach(item => entranceObserver.observe(item));
 }
 
-window.setTimeout(() => {
-  revealElements.forEach(element => element.classList.add('in'));
-}, 1200);
+const sectionLinks = [...document.querySelectorAll('a[data-section]')];
+const sections = [...document.querySelectorAll('main section[id]')];
+let currentSection = null;
 
-const sidebarLinks = document.querySelectorAll('.sidebar-nav a[data-section]');
-const observedSections = document.querySelectorAll('section[id]');
-if ('IntersectionObserver' in window) {
-  const sectionObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      sidebarLinks.forEach(link => {
-        const isActive = link.dataset.section === entry.target.id;
-        link.classList.toggle('active', isActive);
-        if (isActive) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-    });
-  }, { rootMargin: '-30% 0px -60% 0px' });
-  observedSections.forEach(section => sectionObserver.observe(section));
+function updateCurrentSection() {
+  const marker = Math.min(window.innerHeight * 0.35, 220);
+  const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  const section = atBottom ? sections.at(-1) : sections.findLast(item => item.getBoundingClientRect().top <= marker);
+  if (section === currentSection) return;
+  currentSection = section;
+  sectionLinks.forEach(link => {
+    if (link.dataset.section === section?.id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
 }
 
 const CASE_STUDIES = {
@@ -322,7 +337,6 @@ document.addEventListener('keydown', event => {
     closeCommand();
     return;
   }
-  if (event.key === 'Escape' && menu.classList.contains('open')) closeMenu(true);
 });
 
 const copyButton = document.querySelector('[data-copy-email]');
@@ -378,3 +392,5 @@ document.addEventListener('keydown', event => {
 });
 
 document.querySelector('[data-year]').textContent = new Date().getFullYear();
+
+updateScrollProgress();

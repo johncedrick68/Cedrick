@@ -64,24 +64,24 @@
   <header class="mobile-header">
     <a class="mobile-brand" href="#top" aria-label="John Cedrick Libradilla, home">JCL</a>
     <div class="mobile-actions">
-      <button class="command-trigger command-trigger-mobile" type="button" data-command-open aria-label="Open quick navigator">⌘K</button>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">
+      <button class="command-trigger command-trigger-mobile" type="button" data-command-open aria-label="Open quick navigator">Find</button>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
         <span>menu</span><span aria-hidden="true">+</span>
       </button>
     </div>
   </header>
 
-  <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" aria-hidden="true">
+  <dialog class="mobile-menu" id="mobile-menu" aria-labelledby="mobile-menu-title">
     <div class="mobile-menu-top">
-      <span class="micro-label">Navigate</span>
+      <span class="micro-label" id="mobile-menu-title">Navigation</span>
       <button class="menu-close" type="button" aria-label="Close navigation">close ×</button>
     </div>
-    <a href="#work">Selected work</a>
-    <a href="#practice">Technical practice</a>
-    <a href="#experience">Experience</a>
-    <a href="#credentials">Credentials</a>
-    <a href="#design">Design archive</a>
-    <a href="#contact">Contact</a>
+    <a href="#work" data-section="work">Selected work</a>
+    <a href="#practice" data-section="practice">Technical practice</a>
+    <a href="#experience" data-section="experience">Experience</a>
+    <a href="#credentials" data-section="credentials">Credentials</a>
+    <a href="#design" data-section="design">Design archive</a>
+    <a href="#contact" data-section="contact">Contact</a>
     <div class="mobile-menu-utilities">
       <span class="micro-label">Appearance</span>
       <div class="theme-switch" role="group" aria-label="Theme">
@@ -96,27 +96,31 @@
         </button>
       </div>
     </div>
-  </nav>
+  </dialog>
 
   <aside class="sidebar" aria-label="Portfolio navigation">
     <div>
-      <a class="sidebar-brand" href="#top">John Cedrick<br>Libradilla</a>
-      <p class="sidebar-role">IT infrastructure<br>&amp; software</p>
+      <a class="sidebar-brand" href="#top">
+        <span class="sidebar-mark" aria-hidden="true">JC</span>
+        <span>John Cedrick<br>Libradilla</span>
+      </a>
+      <p class="sidebar-role">IT infrastructure &amp; software</p>
     </div>
 
     <nav class="sidebar-nav" aria-label="Section navigation">
-      <a href="#work" data-section="work">work</a>
-      <a href="#practice" data-section="practice">practice</a>
-      <a href="#experience" data-section="experience">experience</a>
-      <a href="#credentials" data-section="credentials">credentials</a>
-      <a href="#design" data-section="design">design</a>
-      <a href="#contact" data-section="contact">contact</a>    </nav>
+      <a href="#work" data-section="work">Projects</a>
+      <a href="#practice" data-section="practice">Technical practice</a>
+      <a href="#experience" data-section="experience">Experience</a>
+      <a href="#credentials" data-section="credentials">Credentials</a>
+      <a href="#design" data-section="design">Design archive</a>
+      <a href="#contact" data-section="contact">Contact</a>
+    </nav>
     <div class="sidebar-bottom">
       <button class="command-trigger" type="button" data-command-open>
-        <span>quick find</span><kbd>⌘ K</kbd>
+        <span>Quick find</span><kbd data-command-shortcut>Ctrl K</kbd>
       </button>
-      <div class="sidebar-status" aria-label="Cebu local status">
-        <div><span class="status-pulse" aria-hidden="true"></span><span>online · Cebu, PH</span></div>
+      <div class="sidebar-status" aria-label="Cebu local time">
+        <div><span class="status-pulse" aria-hidden="true"></span><span>Cebu, Philippines</span></div>
         <time data-local-time datetime="">--:--:-- PHT</time>
       </div>
       <div class="theme-switch" role="group" aria-label="Theme">
@@ -139,7 +143,7 @@
 
   <main id="main-content">
     <div class="content-shell" id="top">
-      <section class="hero reveal" aria-labelledby="hero-title">
+      <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <div class="availability"><span aria-hidden="true"></span> Available for internships &amp; project work</div>
           <p class="hero-kicker">IT technician &amp; full-stack developer</p>
@@ -159,13 +163,13 @@
         </figure>
       </section>
 
-      <div class="proof-grid reveal" aria-label="Portfolio highlights">
+      <div class="proof-grid" aria-label="Portfolio highlights">
         <div><strong>2021</strong><span>hands-on IT support since</span></div>
         <div><strong>7+</strong><span>technical credentials</span></div>
         <div><strong>2027</strong><span>expected BSIT graduation</span></div>
       </div>
 
-      <section class="section section-wide reveal" id="work" aria-labelledby="work-title">
+      <section class="section section-wide" id="work" aria-labelledby="work-title">
         <div class="section-heading heading-row">
           <div>
             <h2 id="work-title">Featured projects</h2>
@@ -173,15 +177,15 @@
         </div>
 
         <div class="project-list">
-          <article class="project-card project-featured" >
+          <article class="project-card project-featured">
             <button class="project-image" type="button" data-case-study="pasahero" aria-label="Read the PasaHERO case study">
               <img src="assets/PASAHERO.webp" alt="PasaHERO route-planning interface" width="1254" height="1254" loading="lazy" decoding="async">
             </button>
             <div class="project-content">
-              <div class="project-meta"><span>University capstone</span><span>2025—present</span></div>
+              <div class="project-meta"><span class="featured-label">Featured project</span><span>2025—present</span></div>
               <h3>PasaHERO</h3>
-              <p class="project-type">AI-assisted multimodal navigation · Capstone</p>
-              <p>A commuter-first route-planning platform for Cebu City that combines jeepney routes, fare analysis, transfer logic, and landmark-based guidance to help riders choose faster, more reliable journeys.</p>
+              <p class="project-type">Cebu commute planner · University capstone</p>
+              <p>Plan a Cebu City commute with jeepney routes, estimated fares, transfers, and nearby landmarks.</p>
               <ul class="tag-list" aria-label="PasaHERO technologies">
                 <li>React</li><li>Node.js</li><li>MySQL</li><li>Mapbox</li><li>System design</li>
               </ul>
@@ -193,15 +197,15 @@
           </article>
 
           <div class="project-grid">
-            <article class="project-card" >
+            <article class="project-card">
               <button class="project-image" type="button" data-case-study="ltoreviewer" aria-label="Read the LTO Reviewer case study">
                 <img src="assets/bettergovfeaturesreviewer.webp" alt="LTO Reviewer quiz application" width="2048" height="1817" loading="lazy" decoding="async">
               </button>
               <div class="project-content">
-                <div class="project-meta"><span>live application</span><span>2025</span></div>
+                <div class="project-meta"><span>2025</span></div>
                 <h3>LTO Reviewer</h3>
                 <p class="project-type">Secure educational quiz platform</p>
-                <p>Mobile-first exam preparation with instant explanations, signed sessions, rate limiting, and automated browser coverage. The app earned praise from learners and a BetterGov feature for helping future drivers study with confidence.</p>
+                <p>A mobile-first LTO exam reviewer with instant explanations, featured by BetterGov.</p>
                 <ul class="tag-list" aria-label="LTO Reviewer technologies"><li>Next.js</li><li>TypeScript</li><li>Playwright</li></ul>
                 <div class="project-links">
                   <button class="case-link" type="button" data-case-study="ltoreviewer">case study <span>↗</span></button>
@@ -211,15 +215,15 @@
               </div>
             </article>
 
-            <article class="project-card" >
+            <article class="project-card">
               <button class="project-image" type="button" data-case-study="clothing" aria-label="Read the 1968 Clothing case study">
                 <img src="assets/1968 CLOTHING LANDING PAGE.webp" alt="1968 Clothing ecommerce landing page" width="1890" height="913" loading="lazy" decoding="async">
               </button>
               <div class="project-content">
-                <div class="project-meta"><span>live experience</span><span>2025</span></div>
+                <div class="project-meta"><span>2025</span></div>
                 <h3>1968 Clothing</h3>
                 <p class="project-type">E-commerce landing experience</p>
-                <p>A responsive streetwear showcase built around bold product storytelling, fast local assets, and direct navigation.</p>
+                <p>A responsive streetwear storefront built around product photography and direct navigation.</p>
                 <ul class="tag-list" aria-label="1968 Clothing technologies"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
                 <div class="project-links">
                   <button class="case-link" type="button" data-case-study="clothing">case study <span>↗</span></button>
@@ -231,7 +235,7 @@
         </div>
       </section>
 
-      <section class="section reveal" id="practice" aria-labelledby="practice-title">
+      <section class="section" id="practice" aria-labelledby="practice-title">
         <div class="section-heading heading-row">
           <div>
             <h2 id="practice-title">Technical practice</h2>
@@ -262,7 +266,7 @@
         </div>
       </section>
 
-      <section class="section reveal" id="experience" aria-labelledby="experience-title">
+      <section class="section" id="experience" aria-labelledby="experience-title">
         <div class="section-heading">
           <h2 id="experience-title">Experience</h2>
         </div>
@@ -291,7 +295,7 @@
         </div>
       </section>
 
-      <section class="section reveal" id="credentials" aria-labelledby="credentials-title">
+      <section class="section" id="credentials" aria-labelledby="credentials-title">
         <div class="section-heading heading-row">
           <div>
             <h2 id="credentials-title">Credentials</h2>
@@ -309,7 +313,7 @@
         </div>
       </section>
 
-      <section class="section section-wide reveal" id="design" aria-labelledby="design-title">
+      <section class="section section-wide" id="design" aria-labelledby="design-title">
         <div class="section-heading heading-row">
           <div>
             <h2 id="design-title">Design archive</h2>
@@ -326,7 +330,7 @@
         </div>
       </section>
 
-      <section class="contact reveal" id="contact" aria-labelledby="contact-title">
+      <section class="contact" id="contact" aria-labelledby="contact-title">
         <div class="contact-grid">
           <div>
             <h2 id="contact-title">Get in touch</h2>
