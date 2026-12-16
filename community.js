@@ -28,6 +28,52 @@ document.body.insertAdjacentHTML('beforeend', `
 
 const communityDialog = document.getElementById('community-dialog');
 const presenceLabels = document.querySelectorAll('[data-presence-count]');
+const presenceFaces = [
+  '<path d="M9 12c-2-6 2-8 5-8 4 0 6 3 5 7l-2-2-2 1-3-2-3 4Z"/>',
+  '<path d="M8 13C6 6 11 3 15 4c5 0 7 4 5 10l-2-3-2-2-3 2-3-1-2 3Z"/>',
+  '<path d="M8.5 12c-2-5 1-8 5.5-8 4 0 7 3 6 8l-3-1-1-3-2 3-3 1Z"/>'
+];
+const presenceViews = [...presenceLabels].map(label => {
+  const stack = document.createElement('span');
+  stack.className = 'presence-stack';
+  stack.setAttribute('aria-hidden', 'true');
+  stack.hidden = true;
+  label.before(stack);
+  label.title = 'Browser sessions active in the last 75 seconds';
+  return { label, stack };
+});
+
+function renderPresence(count) {
+  for (const { label, stack } of presenceViews) {
+    if (!count) {
+      label.textContent = 'Live count unavailable';
+      stack.hidden = true;
+      delete stack.dataset.count;
+      continue;
+    }
+    const visibleCount = Math.min(count, presenceFaces.length);
+    if (stack.dataset.count !== String(count)) {
+      stack.innerHTML = presenceFaces.slice(0, visibleCount).map(hair => `
+        <svg class="presence-avatar" viewBox="0 0 28 28" focusable="false">
+          <circle cx="14" cy="14" r="14" fill="#efefef"/>
+          <path d="M4 26c1-6 5-8 10-8s9 2 10 8a14 14 0 0 1-20 0Z" fill="#202020"/>
+          <ellipse cx="14" cy="13" rx="5.2" ry="6.3" fill="#bdbdbd"/>
+          <g fill="#202020">${hair}<circle cx="12" cy="13" r=".6"/><circle cx="16" cy="13" r=".6"/></g>
+        </svg>`).join('');
+      if (count > visibleCount) {
+        const overflow = document.createElement('span');
+        overflow.className = 'presence-avatar presence-overflow';
+        overflow.textContent = `+${count - visibleCount}`;
+        stack.append(overflow);
+      }
+      stack.dataset.count = String(count);
+      const number = document.createElement('strong');
+      number.textContent = count;
+      label.replaceChildren(number, ` ${count === 1 ? 'person' : 'people'} viewing now`);
+    }
+    stack.hidden = false;
+  }
+}
 const communityStatus = communityDialog.querySelector('.community-status');
 const nameForm = communityDialog.querySelector('.community-name');
 const composer = communityDialog.querySelector('.community-compose');
@@ -63,16 +109,10 @@ async function refreshPresence() {
   try {
     const { count } = await communityRequest('presence');
     if (!Number.isSafeInteger(count) || count < 1) throw new Error('Unexpected count');
-    presenceLabels.forEach(label => {
-      label.textContent = `${count} ${count === 1 ? 'person' : 'people'} viewing now`;
-      label.dataset.online = '';
-    });
+    renderPresence(count);
     presenceDelay = 30_000;
   } catch {
-    presenceLabels.forEach(label => {
-      label.textContent = 'Live count unavailable';
-      delete label.dataset.online;
-    });
+    renderPresence(0);
     presenceDelay = Math.min(presenceDelay * 2, 120_000);
   } finally {
     presenceBusy = false;
