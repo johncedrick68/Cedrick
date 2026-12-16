@@ -75,18 +75,21 @@ menu.addEventListener('close', syncMenuState);
 compactNav.addEventListener('change', event => {
   if (!event.matches) closeMenu();
 });
+function followSectionLink(event, link, dismiss) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const section = document.getElementById(link.hash.slice(1));
+  const heading = section?.querySelector('h2');
+  if (!heading) return;
+  event.preventDefault();
+  dismiss();
+  if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  section.scrollIntoView();
+}
+
 menu.querySelectorAll('a[data-section]').forEach(link => {
-  link.addEventListener('click', event => {
-    const section = document.getElementById(link.dataset.section);
-    const heading = section?.querySelector('h2');
-    if (!heading) return;
-    event.preventDefault();
-    closeMenu();
-    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    section.scrollIntoView();
-  });
+  link.addEventListener('click', event => followSectionLink(event, link, closeMenu));
 });
 
 const commandShortcut = document.querySelector('[data-command-shortcut]');
@@ -131,6 +134,8 @@ const commandDialog = document.getElementById('command-dialog');
 const commandInput = document.querySelector('[data-command-input]');
 const commandItems = Array.from(document.querySelectorAll('[data-command-item]'));
 const commandEmpty = document.querySelector('[data-command-empty]');
+const commandGroups = document.querySelectorAll('[data-command-group]');
+let commandOpener;
 let commandIndex = 0;
 
 function visibleCommandItems() {
@@ -143,30 +148,37 @@ function selectCommandItem(index) {
   if (!items.length) return;
   commandIndex = (index + items.length) % items.length;
   items[commandIndex].setAttribute('data-selected', 'true');
-  items[commandIndex].scrollIntoView({ block: 'nearest' });
+  if (commandDialog.open) items[commandIndex].scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 
 function filterCommands() {
-  const query = commandInput.value.trim().toLowerCase();
+  const terms = commandInput.value.toLowerCase().trim().split(/\s+/);
   commandItems.forEach(item => {
     const haystack = `${item.textContent} ${item.dataset.keywords || ''}`.toLowerCase();
-    item.hidden = Boolean(query) && !haystack.includes(query);
+    item.hidden = !terms.every(term => haystack.includes(term));
+  });
+  commandGroups.forEach(group => {
+    group.hidden = !group.querySelector('[data-command-item]:not([hidden])');
   });
   commandEmpty.hidden = visibleCommandItems().length > 0;
   selectCommandItem(0);
 }
 
 function openCommand() {
+  if (commandDialog.open) return;
+  commandOpener = menu.open ? menuToggle : document.activeElement;
   closeMenu();
   commandInput.value = '';
   commandCopy.querySelector('span').textContent = 'Copy email address';
   filterCommands();
   commandDialog.showModal();
-  requestAnimationFrame(() => commandInput.focus());
+  commandDialog.querySelector('[data-command-results]').scrollTop = 0;
 }
 
 function closeCommand() {
-  if (commandDialog.open) commandDialog.close();
+  if (!commandDialog.open) return;
+  commandDialog.close();
+  if (commandOpener?.getClientRects().length) commandOpener.focus({ preventScroll: true });
 }
 
 document.querySelectorAll('[data-command-open]').forEach(button => button.addEventListener('click', openCommand));
@@ -193,7 +205,13 @@ commandDialog.addEventListener('click', event => {
 });
 
 commandItems.filter(item => item.matches('a')).forEach(link => {
-  link.addEventListener('click', closeCommand);
+  link.addEventListener('click', event => {
+    if (link.hash && link.getAttribute('href').startsWith('#')) {
+      followSectionLink(event, link, closeCommand);
+    } else {
+      closeCommand();
+    }
+  });
 });
 
 document.querySelector('[data-command-theme]').addEventListener('click', event => {

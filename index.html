@@ -62,26 +62,34 @@
   <div class="scroll-progress" aria-hidden="true"><span data-scroll-progress></span></div>
 
   <header class="mobile-header">
-    <a class="mobile-brand" href="#top" aria-label="John Cedrick Libradilla, home">JCL</a>
+    <a class="mobile-brand" href="#top">John Cedrick</a>
     <div class="mobile-actions">
-      <button class="command-trigger command-trigger-mobile" type="button" data-command-open aria-label="Open quick navigator">Find</button>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
-        <span>menu</span><span aria-hidden="true">+</span>
+      <button class="command-trigger command-trigger-mobile" type="button" data-command-open aria-haspopup="dialog">Find</button>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
       </button>
     </div>
   </header>
 
   <dialog class="mobile-menu" id="mobile-menu" aria-labelledby="mobile-menu-title">
     <div class="mobile-menu-top">
-      <span class="micro-label" id="mobile-menu-title">Navigation</span>
-      <button class="menu-close" type="button" aria-label="Close navigation">close ×</button>
+      <span class="mobile-brand" id="mobile-menu-title">John Cedrick</span>
+      <button class="menu-close" type="button" aria-label="Close navigation" autofocus>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+      </button>
     </div>
-    <a href="#work" data-section="work">Selected work</a>
-    <a href="#practice" data-section="practice">Technical practice</a>
-    <a href="#experience" data-section="experience">Experience</a>
-    <a href="#credentials" data-section="credentials">Credentials</a>
-    <a href="#design" data-section="design">Design archive</a>
-    <a href="#contact" data-section="contact">Contact</a>
+    <nav class="mobile-menu-links" aria-label="Portfolio sections">
+      <a href="#work" data-section="work">Projects</a>
+      <a href="#practice" data-section="practice">Technical practice</a>
+      <a href="#experience" data-section="experience">Experience</a>
+      <a href="#credentials" data-section="credentials">Credentials</a>
+      <a href="#design" data-section="design">Design archive</a>
+      <a href="#contact" data-section="contact">Contact</a>
+    </nav>
+    <div class="mobile-menu-actions">
+      <button class="command-trigger" type="button" data-command-open aria-haspopup="dialog"><span>Quick Find</span><span aria-hidden="true">→</span></button>
+      <a class="text-link" href="John_Cedrick_Libradilla_Resume%202.pdf" target="_blank" rel="noopener noreferrer">View résumé ↗</a>
+    </div>
     <div class="mobile-menu-utilities">
       <span class="micro-label">Appearance</span>
       <div class="theme-switch" role="group" aria-label="Theme">
@@ -486,27 +494,31 @@
 
   <dialog class="command-dialog" id="command-dialog" aria-labelledby="command-title">
     <div class="command-head">
-      <div>
-        <span class="command-mark" aria-hidden="true">›_</span>
-        <label id="command-title" for="command-input">Quick navigator</label>
-      </div>
-      <button type="button" data-command-close aria-label="Close quick navigator">esc</button>
+      <h2 id="command-title">Quick Find</h2>
+      <button class="dialog-control" type="button" data-command-close aria-label="Close Quick Find">Close <span aria-hidden="true">×</span></button>
     </div>
-    <input id="command-input" data-command-input type="search" autocomplete="off" placeholder="Type to filter actions…" aria-controls="command-results">
+    <div class="command-search">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="1.5"></circle><path d="m15 15 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+      <input id="command-input" data-command-input type="search" autocomplete="off" placeholder="Projects, sections, or actions" aria-label="Search the portfolio" aria-controls="command-results" autofocus>
+    </div>
     <div class="command-results" id="command-results" data-command-results>
-      <p>Navigate</p>
-      <a href="#work" data-command-item data-keywords="projects work builds"><span>Selected work</span></a>
-      <a href="#practice" data-command-item data-keywords="skills stack network support"><span>Technical practice</span></a>
-      <a href="#experience" data-command-item data-keywords="experience education timeline"><span>Experience</span></a>
-      <a href="#credentials" data-command-item data-keywords="certificates cisco credentials"><span>Credentials</span></a>
-      <a href="#design" data-command-item data-keywords="design archive graphics"><span>Design archive</span></a>
-      <a href="#contact" data-command-item data-keywords="contact email hire"><span>Contact</span></a>
-      <p>Actions</p>
-      <a href="https://pasahero-uc.vercel.app/" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="pasahero live commute capstone"><span>Open PasaHERO</span><kbd>↗</kbd></a>
-      <a href="John_Cedrick_Libradilla_Resume%202.pdf" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="resume cv pdf"><span>Open résumé</span><kbd>↗</kbd></a>
-      <button type="button" data-command-item data-command-copy data-keywords="copy email contact"><span>Copy email address</span><kbd>↵</kbd></button>
-      <button type="button" data-command-item data-command-theme data-keywords="theme appearance dark light system"><span>Cycle color theme</span><kbd>◐</kbd></button>
-      <div class="command-empty" data-command-empty hidden>No matching action.</div>
+      <div class="command-group" data-command-group role="group" aria-labelledby="command-pages">
+        <p class="micro-label" id="command-pages">Sections</p>
+        <a href="#work" data-command-item data-keywords="projects work builds"><span>Projects</span></a>
+        <a href="#practice" data-command-item data-keywords="skills stack network support"><span>Technical practice</span></a>
+        <a href="#experience" data-command-item data-keywords="experience education timeline"><span>Experience</span></a>
+        <a href="#credentials" data-command-item data-keywords="certificates cisco credentials"><span>Credentials</span></a>
+        <a href="#design" data-command-item data-keywords="design archive graphics"><span>Design archive</span></a>
+        <a href="#contact" data-command-item data-keywords="contact email hire"><span>Contact</span></a>
+      </div>
+      <div class="command-group" data-command-group role="group" aria-labelledby="command-actions">
+        <p class="micro-label" id="command-actions">Shortcuts</p>
+        <a href="https://pasahero-uc.vercel.app/" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="pasahero live commute capstone"><span>Open PasaHERO</span><kbd>↗</kbd></a>
+        <a href="John_Cedrick_Libradilla_Resume%202.pdf" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="resume cv pdf"><span>Open résumé</span><kbd>↗</kbd></a>
+        <button type="button" data-command-item data-command-copy data-keywords="copy email contact"><span>Copy email address</span><kbd>↵</kbd></button>
+        <button type="button" data-command-item data-command-theme data-keywords="theme appearance dark light system"><span>Cycle color theme</span><kbd>◐</kbd></button>
+      </div>
+      <p class="command-empty" data-command-empty role="status" hidden>No matches. Try a project or section name.</p>
     </div>
     <div class="command-foot"><span><kbd>↑↓</kbd> move</span><span><kbd>enter</kbd> open</span><span><kbd>esc</kbd> close</span></div>
   </dialog>
