@@ -261,38 +261,40 @@ document.querySelector('[data-command-theme]').addEventListener('click', event =
 });
 
 const portraitArea = document.querySelector('[data-portrait-area]');
-const portraitPointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
-let portraitFrame = 0;
-let portraitPosition;
+if (portraitArea) {
+  const portraitPointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  let portraitFrame = 0;
+  let portraitPosition;
 
-portraitArea.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'mouse' || reducedMotion.matches || !portraitPointer.matches) return;
-  portraitPosition = { x: event.clientX, y: event.clientY };
-  if (portraitFrame) return;
-  portraitFrame = requestAnimationFrame(() => {
-    portraitFrame = 0;
-    const rect = portraitArea.getBoundingClientRect();
-    const x = (portraitPosition.x - rect.left) / rect.width - 0.5;
-    const y = (portraitPosition.y - rect.top) / rect.height - 0.5;
-    portraitArea.style.setProperty('--portrait-x', `${x * 10}px`);
-    portraitArea.style.setProperty('--portrait-y', `${y * 8}px`);
-    portraitArea.style.setProperty('--portrait-tilt-x', `${-y * 8}deg`);
-    portraitArea.style.setProperty('--portrait-tilt-y', `${x * 10}deg`);
+  portraitArea.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || reducedMotion.matches || !portraitPointer.matches) return;
+    portraitPosition = { x: event.clientX, y: event.clientY };
+    if (portraitFrame) return;
+    portraitFrame = requestAnimationFrame(() => {
+      portraitFrame = 0;
+      const rect = portraitArea.getBoundingClientRect();
+      const x = (portraitPosition.x - rect.left) / rect.width - 0.5;
+      const y = (portraitPosition.y - rect.top) / rect.height - 0.5;
+      portraitArea.style.setProperty('--portrait-x', `${x * 10}px`);
+      portraitArea.style.setProperty('--portrait-y', `${y * 8}px`);
+      portraitArea.style.setProperty('--portrait-tilt-x', `${-y * 8}deg`);
+      portraitArea.style.setProperty('--portrait-tilt-y', `${x * 10}deg`);
+    });
   });
-});
 
-function resetPortrait() {
-  cancelAnimationFrame(portraitFrame);
-  portraitFrame = 0;
-  for (const property of ['x', 'y', 'tilt-x', 'tilt-y']) {
-    portraitArea.style.removeProperty(`--portrait-${property}`);
+  function resetPortrait() {
+    cancelAnimationFrame(portraitFrame);
+    portraitFrame = 0;
+    for (const property of ['x', 'y', 'tilt-x', 'tilt-y']) {
+      portraitArea.style.removeProperty(`--portrait-${property}`);
+    }
   }
-}
 
-portraitArea.addEventListener('pointerleave', resetPortrait);
-portraitArea.addEventListener('pointercancel', resetPortrait);
-reducedMotion.addEventListener('change', resetPortrait);
-portraitPointer.addEventListener('change', resetPortrait);
+  portraitArea.addEventListener('pointerleave', resetPortrait);
+  portraitArea.addEventListener('pointercancel', resetPortrait);
+  reducedMotion.addEventListener('change', resetPortrait);
+  portraitPointer.addEventListener('change', resetPortrait);
+}
 
 const entranceItems = document.querySelectorAll('.proof-grid, .project-card');
 if ('IntersectionObserver' in window && !reducedMotion.matches) {
@@ -424,9 +426,9 @@ galleryItems.forEach((button, index) => {
   });
 });
 
-document.querySelector('[data-image-previous]').addEventListener('click', () => showArchiveImage(currentImage - 1));
-document.querySelector('[data-image-next]').addEventListener('click', () => showArchiveImage(currentImage + 1));
-imageDialog.addEventListener('keydown', event => {
+document.querySelector('[data-image-previous]')?.addEventListener('click', () => showArchiveImage(currentImage - 1));
+document.querySelector('[data-image-next]')?.addEventListener('click', () => showArchiveImage(currentImage + 1));
+imageDialog?.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
@@ -434,6 +436,7 @@ imageDialog.addEventListener('keydown', event => {
 });
 
 for (const [dialog, closeButton] of [[caseDialog, caseClose], [imageDialog, document.querySelector('[data-image-close]')]]) {
+  if (!dialog) continue;
   let backdropPress = false;
   closeButton.addEventListener('click', () => dialog.close());
   dialog.addEventListener('pointerdown', event => {
@@ -447,7 +450,7 @@ for (const [dialog, closeButton] of [[caseDialog, caseClose], [imageDialog, docu
 
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    if (caseDialog.open || imageDialog.open) return;
+    if (document.querySelector("dialog[open]:not(#command-dialog, #mobile-menu)")) return;
     event.preventDefault();
     if (commandDialog.open) closeCommand();
     else openCommand();
@@ -464,7 +467,7 @@ const copyButton = document.querySelector('[data-copy-email]');
 const commandCopy = document.querySelector('[data-command-copy]');
 
 async function copyEmail() {
-  const email = new URL(document.querySelector('.contact-email').href).pathname;
+  const email = new URL(document.querySelector('.sidebar-contact a').href).pathname;
   try {
     await navigator.clipboard.writeText(email);
     return true;
@@ -474,7 +477,7 @@ async function copyEmail() {
 }
 
 const copyStatus = document.querySelector('[data-copy-status]');
-copyButton.addEventListener('click', async () => {
+copyButton?.addEventListener('click', async () => {
   copyStatus.textContent = '';
   const copied = await copyEmail();
   copyStatus.textContent = copied ? 'Email copied.' : 'Copy unavailable. Select the email address to copy it manually.';
