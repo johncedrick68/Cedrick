@@ -23,7 +23,6 @@ document.body.insertAdjacentHTML('beforeend', `
         <button type="button">What tools does John use?</button>
         <button type="button">How can I get in touch?</button>
       </div>
-      <p class="ask-privacy">Questions and recent replies are sent to Gemini. Leave out private information.</p>
     </div>
   </dialog>
   <dialog class="command-dialog utility-dialog" id="typing-dialog" aria-labelledby="typing-title">
