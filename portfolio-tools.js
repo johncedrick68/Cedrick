@@ -36,9 +36,10 @@ document.body.insertAdjacentHTML('beforeend', `
         <div><output aria-live="off" id="typing-accuracy" for="typing-input">100%</output><span class="micro-label">Accuracy</span></div>
         <div><output aria-live="off" id="typing-time" for="typing-input">0.0 s</output><span class="micro-label">Time</span></div>
       </div>
-      <p class="typing-passage" id="typing-passage"></p>
-      <label class="micro-label" for="typing-input">Type the passage</label>
-      <textarea id="typing-input" rows="3" placeholder="Timer starts when you type" aria-describedby="typing-passage" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
+      <div class="typing-surface">
+        <p class="typing-passage" id="typing-passage"></p>
+        <textarea id="typing-input" rows="1" aria-label="Type the passage" aria-describedby="typing-passage" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
+      </div>
       <div class="typing-keyboard" aria-hidden="true"></div>
       <div class="typing-actions">
         <button class="dialog-control" type="button" data-typing-restart>Restart</button>
@@ -296,6 +297,11 @@ const passageCharacters = [...passage].map(character => {
 typingPassage.replaceChildren(...passageCharacters);
 typingInput.maxLength = passage.length;
 
+function updateTypingCursor() {
+  const position = typingInput.selectionEnd;
+  passageCharacters.forEach((span, index) => span.toggleAttribute('data-cursor', index === position));
+}
+
 function updateTypingMetrics() {
   const text = typingInput.value;
   const elapsed = typingStart === null ? 0 : (performance.now() - typingStart) / 1000;
@@ -319,6 +325,7 @@ function restartTyping() {
   typingInput.readOnly = false;
   typingResult.textContent = '';
   updateTypingMetrics();
+  updateTypingCursor();
   updateKeyboard();
 }
 
@@ -328,12 +335,18 @@ typingInput.addEventListener('input', () => {
     typingTimer = setInterval(updateTypingMetrics, 250);
   }
   updateTypingMetrics();
+  updateTypingCursor();
   updateKeyboard();
   if (typingInput.value.length !== passage.length) return;
   clearInterval(typingTimer);
   typingInput.readOnly = true;
   typingResult.textContent = `Finished at ${wpmOutput.value} WPM with ${accuracyOutput.value} accuracy.`;
 });
+
+typingInput.addEventListener('beforeinput', event => {
+  if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') event.preventDefault();
+});
+typingInput.addEventListener('selectionchange', updateTypingCursor);
 
 for (const event of ['paste', 'drop']) {
   typingInput.addEventListener(event, input => input.preventDefault());
