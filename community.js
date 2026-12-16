@@ -160,9 +160,8 @@ async function refreshMessages() {
 }
 
 function openCommunity(opener) {
-  if (communityDialog.open || document.querySelector('dialog[open]:not(#command-dialog, #mobile-menu)')) return;
-  communityOpener = menu.open ? menuToggle : commandDialog.open ? commandOpener : opener;
-  closeCommand();
+  if (communityDialog.open || document.querySelector('dialog[open]:not(#mobile-menu)')) return;
+  communityOpener = menu.open ? menuToggle : opener;
   closeMenu();
   communityStatus.textContent = '';
   nameForm.hidden = Boolean(joinedName);

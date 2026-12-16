@@ -33,7 +33,7 @@
       document.documentElement.dataset.theme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=nav-cleanup">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -41,12 +41,10 @@
   <header class="mobile-header">
     <a class="mobile-brand" href="/">John Cedrick</a>
     <div class="mobile-actions">
-      <button class="command-trigger command-trigger-mobile" type="button" data-command-open aria-haspopup="dialog">Find</button>
       <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
       </button>
     </div>
-    <div class="scroll-progress mobile-progress" aria-hidden="true"><span data-scroll-progress></span></div>
   </header>
 
   <dialog class="mobile-menu" id="mobile-menu" aria-labelledby="mobile-menu-title">
@@ -65,7 +63,6 @@
       <a href="/#contact">Contact</a>
     </nav>
     <div class="mobile-menu-actions">
-      <button class="command-trigger" type="button" data-command-open aria-haspopup="dialog"><span>Quick Find</span><span aria-hidden="true">→</span></button>
       <a class="text-link" href="John_Cedrick_Libradilla_Resume%202.pdf" target="_blank" rel="noopener noreferrer">View résumé ↗</a>
       <a class="text-link" href="https://portfolio-cedrick.vercel.app/" target="_blank" rel="noopener noreferrer">Previous portfolio <span aria-hidden="true">↗</span></a>
     </div>
@@ -108,13 +105,6 @@
       <a href="/#contact">Contact</a>
     </nav>
     <div class="sidebar-bottom">
-      <div class="sidebar-progress" aria-hidden="true">
-        <span class="micro-label">Page progress</span>
-        <div class="scroll-progress"><span data-scroll-progress></span></div>
-      </div>
-      <button class="command-trigger" type="button" data-command-open>
-        <span>Quick find</span><kbd data-command-shortcut>Ctrl K</kbd>
-      </button>
       <div class="utility-links">
         <button type="button" data-utility-open="ask" aria-haspopup="dialog">Ask Anything <kbd>Alt K</kbd></button>
         <button type="button" data-utility-open="typing" aria-haspopup="dialog">Typing Test <kbd>Alt J</kbd></button>
@@ -184,42 +174,8 @@
     <div class="dialog-content" data-dialog-content></div>
   </dialog>
 
-  <dialog class="command-dialog" id="command-dialog" aria-labelledby="command-title">
-    <div class="command-head">
-      <h2 id="command-title">Quick Find</h2>
-      <button class="dialog-control" type="button" data-command-close aria-label="Close Quick Find">Close <span aria-hidden="true">×</span></button>
-    </div>
-    <div class="command-search">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="1.5"></circle><path d="m15 15 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
-      <input id="command-input" data-command-input type="search" autocomplete="off" placeholder="Projects, sections, or actions" aria-label="Search the portfolio" aria-controls="command-results" autofocus>
-    </div>
-    <div class="command-results" id="command-results" data-command-results>
-      <div class="command-group" data-command-group role="group" aria-labelledby="command-pages">
-        <p class="micro-label" id="command-pages">Sections</p>
-        <a href="/projects" data-command-item data-keywords="projects work builds"><span>Projects</span></a>
-        <a href="/practice" data-command-item data-keywords="skills stack network support"><span>Technical practice</span></a>
-        <a href="/experience" data-command-item data-keywords="experience education timeline"><span>Experience</span></a>
-        <a href="/credentials" data-command-item data-keywords="certificates cisco credentials"><span>Credentials</span></a>
-        <a href="/design" data-command-item data-keywords="design archive graphics"><span>Design archive</span></a>
-        <a href="/contact" data-command-item data-keywords="contact email hire"><span>Contact</span></a>
-      </div>
-      <div class="command-group" data-command-group role="group" aria-labelledby="command-actions">
-        <p class="micro-label" id="command-actions">Shortcuts</p>
-        <button type="button" data-command-item data-community-open data-keywords="chat community conversation guest"><span>Community chat</span><kbd>↵</kbd></button>
-        <button type="button" data-command-item data-utility-open="ask" data-keywords="ask anything questions portfolio"><span>Ask Anything</span><kbd>Alt K</kbd></button>
-        <button type="button" data-command-item data-utility-open="typing" data-keywords="typing test games speed"><span>Typing Test</span><kbd>Alt J</kbd></button>
-        <a href="https://pasahero-uc.vercel.app/" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="pasahero live commute capstone"><span>Open PasaHERO</span><kbd>↗</kbd></a>
-        <a href="John_Cedrick_Libradilla_Resume%202.pdf" target="_blank" rel="noopener noreferrer" data-command-item data-keywords="resume cv pdf"><span>Open résumé</span><kbd>↗</kbd></a>
-        <button type="button" data-command-item data-command-copy data-keywords="copy email contact"><span>Copy email address</span><kbd>↵</kbd></button>
-        <button type="button" data-command-item data-command-theme data-keywords="theme appearance dark light system"><span>Cycle color theme</span><kbd>◐</kbd></button>
-      </div>
-      <p class="command-empty" data-command-empty role="status" hidden>No matches. Try a project or section name.</p>
-    </div>
-    <div class="command-foot"><span><kbd>↑↓</kbd> move</span><span><kbd>enter</kbd> open</span><span><kbd>esc</kbd> close</span></div>
-  </dialog>
-
-  <script src="script.js" defer></script>
-  <script src="portfolio-tools.js" defer></script>
-  <script src="community.js" defer></script>
+  <script src="script.js?v=nav-cleanup" defer></script>
+  <script src="portfolio-tools.js?v=nav-cleanup" defer></script>
+  <script src="community.js?v=nav-cleanup" defer></script>
 </body>
 </html>

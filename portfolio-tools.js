@@ -379,9 +379,8 @@ typingDialog.addEventListener('close', () => clearInterval(typingTimer));
 
 function openUtility(key, opener) {
   const dialog = utilityDialogs[key];
-  if (dialog.open || document.querySelector('dialog[open]:not(#command-dialog, #mobile-menu)')) return;
-  utilityOpener = menu.open ? menuToggle : commandDialog.open ? commandOpener : opener;
-  closeCommand();
+  if (dialog.open || document.querySelector('dialog[open]:not(#mobile-menu)')) return;
+  utilityOpener = menu.open ? menuToggle : opener;
   closeMenu();
   if (key === 'typing') restartTyping();
   else resetAsk();
@@ -401,7 +400,7 @@ Object.values(utilityDialogs).forEach(dialog => {
 document.addEventListener('keydown', event => {
   if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
   const key = { k: 'ask', j: 'typing' }[event.key.toLowerCase()];
-  if (!key || document.querySelector('dialog[open]:not(#command-dialog, #mobile-menu)')) return;
+  if (!key || document.querySelector('dialog[open]:not(#mobile-menu)')) return;
   event.preventDefault();
   openUtility(key, document.activeElement);
 });

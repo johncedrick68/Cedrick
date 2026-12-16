@@ -52,10 +52,6 @@ function setTheme(theme, event) {
   });
 }
 
-function cycleTheme(event) {
-  setTheme(THEMES[(THEMES.indexOf(requestedTheme) + 1) % THEMES.length], event);
-}
-
 commitTheme(requestedTheme);
 themeOptions.forEach(button => {
   button.addEventListener('click', event => setTheme(button.dataset.themeOpt, event));
@@ -124,33 +120,22 @@ document.querySelectorAll('a[href="#top"]').forEach(link => {
   });
 });
 
-const commandShortcut = document.querySelector('[data-command-shortcut]');
-if (/Mac|iPhone|iPad/.test(navigator.platform)) commandShortcut.textContent = '⌘ K';
-
-const progressBars = document.querySelectorAll('[data-scroll-progress]');
 let scrollFrame = 0;
 
-function updateScrollProgress() {
+function refreshCurrentSection() {
   scrollFrame = 0;
-  const scrollRoot = document.scrollingElement ?? root;
-  const scrollable = scrollRoot.scrollHeight - scrollRoot.clientHeight;
-  const scrolled = Math.max(0, scrollRoot.scrollTop);
-  // Fractional viewport pixels can leave scrollTop just short of the exact endpoint.
-  const progress = scrollable > 0 ? Math.min(scrolled / scrollable, 1) : 0;
-  const fill = scrollable > 0 && scrollable - scrolled < 0.5 ? 1 : progress;
-  progressBars.forEach(bar => { bar.style.transform = `scaleX(${fill})`; });
   updateCurrentSection();
 }
 
-function scheduleScrollProgress() {
-  if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScrollProgress);
+function scheduleCurrentSection() {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(refreshCurrentSection);
 }
 
-window.addEventListener('scroll', scheduleScrollProgress, { passive: true });
-window.addEventListener('resize', scheduleScrollProgress);
-window.addEventListener('pageshow', scheduleScrollProgress);
+window.addEventListener('scroll', scheduleCurrentSection, { passive: true });
+window.addEventListener('resize', scheduleCurrentSection);
+window.addEventListener('pageshow', scheduleCurrentSection);
 if ('ResizeObserver' in window) {
-  new ResizeObserver(scheduleScrollProgress).observe(document.querySelector('main'));
+  new ResizeObserver(scheduleCurrentSection).observe(document.querySelector('main'));
 }
 
 const localTime = document.querySelector('[data-local-time]');
@@ -170,95 +155,6 @@ function updateLocalTime() {
 
 updateLocalTime();
 window.setInterval(updateLocalTime, 1000);
-
-const commandDialog = document.getElementById('command-dialog');
-const commandInput = document.querySelector('[data-command-input]');
-const commandItems = Array.from(document.querySelectorAll('[data-command-item]'));
-const commandEmpty = document.querySelector('[data-command-empty]');
-const commandGroups = document.querySelectorAll('[data-command-group]');
-let commandOpener;
-let commandIndex = 0;
-
-function visibleCommandItems() {
-  return commandItems.filter(item => !item.hidden);
-}
-
-function selectCommandItem(index) {
-  const items = visibleCommandItems();
-  commandItems.forEach(item => item.removeAttribute('data-selected'));
-  if (!items.length) return;
-  commandIndex = (index + items.length) % items.length;
-  items[commandIndex].setAttribute('data-selected', 'true');
-  if (commandDialog.open) items[commandIndex].scrollIntoView({ block: 'nearest', behavior: 'instant' });
-}
-
-function filterCommands() {
-  const terms = commandInput.value.toLowerCase().trim().split(/\s+/);
-  commandItems.forEach(item => {
-    const haystack = `${item.textContent} ${item.dataset.keywords || ''}`.toLowerCase();
-    item.hidden = !terms.every(term => haystack.includes(term));
-  });
-  commandGroups.forEach(group => {
-    group.hidden = !group.querySelector('[data-command-item]:not([hidden])');
-  });
-  commandEmpty.hidden = visibleCommandItems().length > 0;
-  selectCommandItem(0);
-}
-
-function openCommand() {
-  if (commandDialog.open) return;
-  commandOpener = menu.open ? menuToggle : document.activeElement;
-  closeMenu();
-  commandInput.value = '';
-  commandCopy.querySelector('span').textContent = 'Copy email address';
-  filterCommands();
-  commandDialog.showModal();
-  commandDialog.querySelector('[data-command-results]').scrollTop = 0;
-}
-
-function closeCommand() {
-  if (!commandDialog.open) return;
-  commandDialog.close();
-  if (commandOpener?.getClientRects().length) commandOpener.focus({ preventScroll: true });
-}
-
-document.querySelectorAll('[data-command-open]').forEach(button => button.addEventListener('click', openCommand));
-document.querySelector('[data-command-close]').addEventListener('click', closeCommand);
-commandInput.addEventListener('input', filterCommands);
-commandInput.addEventListener('keydown', event => {
-  if (event.key === 'ArrowDown') {
-    event.preventDefault();
-    selectCommandItem(commandIndex + 1);
-  } else if (event.key === 'ArrowUp') {
-    event.preventDefault();
-    selectCommandItem(commandIndex - 1);
-  } else if (event.key === 'Enter') {
-    const selected = visibleCommandItems()[commandIndex];
-    if (selected) {
-      event.preventDefault();
-      selected.click();
-    }
-  }
-});
-
-commandDialog.addEventListener('click', event => {
-  if (event.target === commandDialog) closeCommand();
-});
-
-commandItems.filter(item => item.matches('a')).forEach(link => {
-  link.addEventListener('click', event => {
-    if (link.hash && link.getAttribute('href').startsWith('#')) {
-      followSectionLink(event, link, closeCommand);
-    } else {
-      closeCommand();
-    }
-  });
-});
-
-document.querySelector('[data-command-theme]').addEventListener('click', event => {
-  cycleTheme(event);
-  closeCommand();
-});
 
 const portraitArea = document.querySelector('[data-portrait-area]');
 if (portraitArea) {
@@ -462,23 +358,7 @@ for (const [dialog, closeButton] of [[caseDialog, caseClose], [imageDialog, docu
   });
 }
 
-document.addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    if (document.querySelector("dialog[open]:not(#command-dialog, #mobile-menu)")) return;
-    event.preventDefault();
-    if (commandDialog.open) closeCommand();
-    else openCommand();
-    return;
-  }
-  if (event.key === 'Escape' && commandDialog.open) {
-    event.preventDefault();
-    closeCommand();
-    return;
-  }
-});
-
 const copyButton = document.querySelector('[data-copy-email]');
-const commandCopy = document.querySelector('[data-command-copy]');
 
 async function copyEmail() {
   const email = new URL(document.querySelector('.sidebar-contact a').href).pathname;
@@ -497,11 +377,6 @@ copyButton?.addEventListener('click', async () => {
   copyStatus.textContent = copied ? 'Email copied.' : 'Copy unavailable. Select the email address to copy it manually.';
 });
 
-commandCopy.addEventListener('click', async () => {
-  const copied = await copyEmail();
-  commandCopy.querySelector('span').textContent = copied ? 'Email copied' : 'Copy unavailable';
-});
-
 document.querySelector('[data-year]').textContent = new Date().getFullYear();
 
-updateScrollProgress();
+refreshCurrentSection();
