@@ -159,6 +159,7 @@ function filterCommands() {
 function openCommand() {
   closeMenu();
   commandInput.value = '';
+  commandCopy.querySelector('span').textContent = 'Copy email address';
   filterCommands();
   commandDialog.showModal();
   requestAnimationFrame(() => commandInput.focus());
@@ -342,22 +343,26 @@ document.addEventListener('keydown', event => {
 const copyButton = document.querySelector('[data-copy-email]');
 const commandCopy = document.querySelector('[data-command-copy]');
 
-async function copyEmail(trigger) {
-  const label = trigger.querySelector('span') || trigger;
-  const original = label.textContent;
+async function copyEmail() {
+  const email = new URL(document.querySelector('.contact-email').href).pathname;
   try {
-    await navigator.clipboard.writeText('johncedricklibradilla@gmail.com');
-    label.textContent = 'copied ✓';
+    await navigator.clipboard.writeText(email);
+    return true;
   } catch {
-    label.textContent = 'copy unavailable';
+    return false;
   }
-  window.setTimeout(() => { label.textContent = original; }, 2200);
 }
 
-copyButton.addEventListener('click', () => copyEmail(copyButton));
+const copyStatus = document.querySelector('[data-copy-status]');
+copyButton.addEventListener('click', async () => {
+  copyStatus.textContent = '';
+  const copied = await copyEmail();
+  copyStatus.textContent = copied ? 'Email copied.' : 'Copy unavailable. Select the email address to copy it manually.';
+});
+
 commandCopy.addEventListener('click', async () => {
-  await copyEmail(commandCopy);
-  window.setTimeout(closeCommand, 450);
+  const copied = await copyEmail();
+  commandCopy.querySelector('span').textContent = copied ? 'Email copied' : 'Copy unavailable';
 });
 
 const legacyPortal = document.querySelector('[data-legacy-portal]');
