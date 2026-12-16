@@ -1,16 +1,15 @@
 'use strict';
 
 document.body.insertAdjacentHTML('beforeend', `
-  <dialog class="command-dialog utility-dialog" id="ask-dialog" aria-labelledby="ask-title">
+  <dialog class="command-dialog utility-dialog" id="ask-dialog" aria-label="Ask Anything">
     <div class="command-head">
-      <h2 id="ask-title">Ask Anything</h2>
       <div class="ask-actions">
         <button class="dialog-control" type="button" data-ask-reset hidden>New chat</button>
         <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything">Close <span aria-hidden="true">×</span></button>
       </div>
     </div>
     <div class="utility-body ask-body">
-      <p class="ask-prompt">Ask about my work</p>
+      <p class="ask-prompt">what do you want to ask?</p>
       <div class="ask-thread" role="region" aria-label="Conversation" tabindex="0" hidden></div>
       <div class="ask-suggestions ask-followups" role="group" aria-label="Suggested follow-up questions" hidden></div>
       <p class="ask-status" role="status"></p>
@@ -18,33 +17,37 @@ document.body.insertAdjacentHTML('beforeend', `
         <input id="ask-question" aria-label="Your question" type="text" maxlength="220" placeholder="Type a question…" autocomplete="off" required autofocus>
         <button class="button button-primary" type="submit">Ask</button>
       </form>
-      <div class="ask-suggestions" role="group" aria-label="Suggested questions">
-        <button type="button">What does PasaHERO do?</button>
-        <button type="button">What tools does John use?</button>
-        <button type="button">How can I get in touch?</button>
-      </div>
     </div>
   </dialog>
-  <dialog class="command-dialog utility-dialog" id="typing-dialog" aria-labelledby="typing-title">
-    <div class="command-head">
-      <h2 id="typing-title">Typing Test</h2>
-      <button class="dialog-control" type="button" data-utility-close aria-label="Close typing test">Close <span aria-hidden="true">×</span></button>
-    </div>
+  <dialog class="command-dialog utility-dialog" id="typing-dialog" aria-label="Typing Test">
     <div class="utility-body">
-      <div class="typing-metrics" aria-label="Typing metrics">
-        <div><output aria-live="off" id="typing-wpm" for="typing-input">0</output><span class="micro-label">WPM</span></div>
-        <div><output aria-live="off" id="typing-accuracy" for="typing-input">100%</output><span class="micro-label">Accuracy</span></div>
-        <div><output aria-live="off" id="typing-time" for="typing-input">0.0 s</output><span class="micro-label">Time</span></div>
+      <div class="typing-round">
+        <div class="typing-metrics" aria-label="Typing metrics">
+          <div><output aria-live="off" id="typing-wpm" for="typing-input">0</output><span class="micro-label">WPM</span></div>
+          <div><output aria-live="off" id="typing-accuracy" for="typing-input">100%</output><span class="micro-label">ACC</span></div>
+          <div><output aria-live="off" id="typing-time" for="typing-input">0.0 s</output><span class="micro-label">Time</span></div>
+        </div>
+        <div class="typing-surface">
+          <p class="typing-passage" id="typing-passage"></p>
+          <textarea id="typing-input" rows="1" aria-label="Type the passage" aria-describedby="typing-passage" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
+        </div>
+        <div class="typing-keyboard" aria-hidden="true"></div>
       </div>
-      <div class="typing-surface">
-        <p class="typing-passage" id="typing-passage"></p>
-        <textarea id="typing-input" rows="1" aria-label="Type the passage" aria-describedby="typing-passage" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
-      </div>
-      <div class="typing-keyboard" aria-hidden="true"></div>
       <div class="typing-actions">
-        <button class="dialog-control" type="button" data-typing-restart>Restart</button>
-        <p role="status" id="typing-result"></p>
+        <button type="button" data-typing-restart><kbd>tab</kbd> restart</button>
+        <button type="button" data-utility-close><kbd>esc</kbd> close</button>
       </div>
+      <section id="typing-result" aria-label="Typing results" tabindex="-1" hidden>
+        <strong id="score-wpm"></strong>
+        <span class="micro-label">Words per minute</span>
+        <div class="typing-metrics">
+          <div><strong id="score-accuracy"></strong><span class="micro-label">Accuracy</span></div>
+          <div><strong id="score-raw"></strong><span class="micro-label">Raw</span></div>
+          <div><strong id="score-time"></strong><span class="micro-label">Time</span></div>
+        </div>
+        <p id="score-best"></p>
+        <button type="button" data-typing-restart>↻ try again</button>
+      </section>
     </div>
   </dialog>
 `);
@@ -58,7 +61,6 @@ const askQuestion = document.getElementById('ask-question');
 const askThread = askDialog.querySelector('.ask-thread');
 const askStatus = askDialog.querySelector('.ask-status');
 const askPrompt = askDialog.querySelector('.ask-prompt');
-const askSuggestions = askDialog.querySelector('.ask-suggestions');
 const askFollowups = askDialog.querySelector('.ask-followups');
 const askReset = askDialog.querySelector('[data-ask-reset]');
 const askHistory = [];
@@ -72,7 +74,7 @@ const followupsBySource = {
   '/credentials': ['Which networking credentials does John list?'],
   '/design': ['What kind of design work is in the archive?']
 };
-const generalFollowups = ['What other projects has John built?', 'What technical skills does John use?', 'How can I get in touch?'];
+const generalFollowups = ['What other projects has John built?', 'What technical skills does John use?', 'Where can I find John’s résumé?'];
 
 function showFollowups(sources) {
   const suggestions = [...new Set([...sources.flatMap(source => followupsBySource[source.href] || []), ...generalFollowups])]
@@ -126,7 +128,6 @@ function resetAsk() {
   askFollowups.hidden = true;
   askStatus.textContent = '';
   askPrompt.hidden = false;
-  askSuggestions.hidden = false;
   askReset.hidden = true;
 }
 
@@ -163,7 +164,6 @@ async function answerQuestion(question) {
   askedQuestions.add(question.toLowerCase());
   const fromSuggestion = document.activeElement?.closest('.ask-suggestions');
   askPrompt.hidden = true;
-  askSuggestions.hidden = true;
   askFollowups.hidden = true;
   askReset.hidden = false;
   askThread.hidden = false;
@@ -175,7 +175,7 @@ async function answerQuestion(question) {
   const askAnswer = document.createElement('div');
   askAnswer.className = 'ask-answer';
   const answer = document.createElement('p');
-  answer.textContent = 'Looking through the portfolio…';
+  answer.textContent = 'thinking…';
   askAnswer.append(answer);
   turn.append(label, askAnswer);
   askThread.append(turn);
@@ -259,17 +259,11 @@ askReset.addEventListener('click', () => {
   askStatus.textContent = 'New chat started.';
 });
 
-const typingPassages = [
-  'Good tools make everyday routes easier to understand. A clear map, useful landmarks, and a little local knowledge can help someone get where they need to go.',
-  'The first jeepney was already rounding the corner when we reached the stop. We checked the route sign and waited for the next one to arrive.',
-  'A trail of rainwater ran along the pavement. By the time the shop opened, the sun had returned and the street was busy again.',
-  'Before replacing a cable, check both ends and note where it connects. A small label can save time when several wires look exactly alike.',
-  'Kai drew three boxes on the whiteboard and asked the team to describe what belonged in each one. The discussion made the next step clear.',
-  'The bakery put its fresh bread near the window. People passing by could see the trays and smell the rolls before they reached the door.',
-  'A useful map gives visitors something familiar to look for. A bridge, a market, or a school can be easier to remember than a street name.',
-  'We tested the checkout on an older phone with a slow connection. That simple exercise showed us where a shorter page would help.'
-];
-let remainingPassages = [...typingPassages];
+const typingWords = ('group new might without long great person through make first stand for than any would just one house during tell while world hand ' +
+  'city street morning sky river place open light build plan home work day after before over under move find still next same above time ' +
+  'when here there what about from back water where near away right left walk green night map small way people every learn start road ' +
+  'other only more come high around write think could again line play sound number change look keep part down between into each last').split(' ');
+let sessionBest = null;
 let passage = '';
 let passageCharacters = [];
 const typingPassage = document.getElementById('typing-passage');
@@ -302,10 +296,14 @@ let typingStart = null;
 let typingTimer;
 
 function loadTypingPassage() {
-  if (!remainingPassages.length) remainingPassages = [...typingPassages];
-  const choices = remainingPassages.filter(text => text !== passage);
-  passage = choices[Math.floor(Math.random() * choices.length)];
-  remainingPassages.splice(remainingPassages.indexOf(passage), 1);
+  const words = typingWords.slice();
+  const previousFirst = passage.split(' ')[0];
+  const selected = [];
+  while (selected.length < 25) {
+    const [word] = words.splice(Math.floor(Math.random() * words.length), 1);
+    if (selected.length || word !== previousFirst) selected.push(word);
+  }
+  passage = selected.join(' ');
   passageCharacters = [...passage].map(character => {
     const span = document.createElement('span');
     span.textContent = character;
@@ -333,7 +331,8 @@ function updateTypingMetrics() {
   });
   wpmOutput.value = Math.round((correct / 5) * 60 / Math.max(elapsed, 1));
   accuracyOutput.value = `${text.length ? Math.round(correct / text.length * 100) : 100}%`;
-  timeOutput.value = `${elapsed.toFixed(1)} s`;
+  timeOutput.value = elapsed ? elapsed.toFixed(1) + ' s' : '0 s';
+  return { elapsed, wpm: Number(wpmOutput.value) };
 }
 
 function restartTyping() {
@@ -341,7 +340,8 @@ function restartTyping() {
   typingStart = null;
   typingInput.value = '';
   typingInput.readOnly = false;
-  typingResult.textContent = '';
+  typingResult.hidden = true;
+  typingDialog.querySelector('.typing-round').hidden = false;
   loadTypingPassage();
   updateTypingMetrics();
   updateTypingCursor();
@@ -353,13 +353,24 @@ typingInput.addEventListener('input', () => {
     typingStart = performance.now();
     typingTimer = setInterval(updateTypingMetrics, 250);
   }
-  updateTypingMetrics();
+  const score = updateTypingMetrics();
   updateTypingCursor();
   updateKeyboard();
   if (typingInput.value.length !== passage.length) return;
   clearInterval(typingTimer);
   typingInput.readOnly = true;
-  typingResult.textContent = `Finished at ${wpmOutput.value} WPM with ${accuracyOutput.value} accuracy.`;
+  const raw = Math.round(passage.length * 12 / Math.max(score.elapsed, 1));
+  document.getElementById('score-wpm').textContent = score.wpm;
+  document.getElementById('score-accuracy').textContent = accuracyOutput.value;
+  document.getElementById('score-raw').textContent = raw;
+  document.getElementById('score-time').textContent = timeOutput.value;
+  const improved = sessionBest !== null && score.wpm > sessionBest;
+  sessionBest = Math.max(sessionBest ?? 0, score.wpm);
+  document.getElementById('score-best').textContent =
+    (improved ? 'new session best' : 'session best') + ' · ' + sessionBest + ' wpm';
+  typingDialog.querySelector('.typing-round').hidden = true;
+  typingResult.hidden = false;
+  typingResult.focus();
 });
 
 typingInput.addEventListener('beforeinput', event => {
@@ -371,9 +382,19 @@ for (const event of ['paste', 'drop']) {
   typingInput.addEventListener(event, input => input.preventDefault());
 }
 
-typingDialog.querySelector('[data-typing-restart]').addEventListener('click', () => {
+typingDialog.addEventListener('click', event => {
+  if (!event.target.closest('[data-typing-restart]')) return;
   restartTyping();
   typingInput.focus();
+});
+typingDialog.addEventListener('keydown', event => {
+  if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.target !== typingInput && event.target !== typingResult) return;
+  event.preventDefault();
+  if (!event.repeat) {
+    restartTyping();
+    typingInput.focus();
+  }
 });
 typingDialog.addEventListener('close', () => clearInterval(typingTimer));
 
