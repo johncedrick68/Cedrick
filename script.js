@@ -260,7 +260,41 @@ document.querySelector('[data-command-theme]').addEventListener('click', event =
   closeCommand();
 });
 
-const entranceItems = document.querySelectorAll('.hero, .proof-grid, .project-card');
+const portraitArea = document.querySelector('[data-portrait-area]');
+const portraitPointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+let portraitFrame = 0;
+let portraitPosition;
+
+portraitArea.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || reducedMotion.matches || !portraitPointer.matches) return;
+  portraitPosition = { x: event.clientX, y: event.clientY };
+  if (portraitFrame) return;
+  portraitFrame = requestAnimationFrame(() => {
+    portraitFrame = 0;
+    const rect = portraitArea.getBoundingClientRect();
+    const x = (portraitPosition.x - rect.left) / rect.width - 0.5;
+    const y = (portraitPosition.y - rect.top) / rect.height - 0.5;
+    portraitArea.style.setProperty('--portrait-x', `${x * 10}px`);
+    portraitArea.style.setProperty('--portrait-y', `${y * 8}px`);
+    portraitArea.style.setProperty('--portrait-tilt-x', `${-y * 8}deg`);
+    portraitArea.style.setProperty('--portrait-tilt-y', `${x * 10}deg`);
+  });
+});
+
+function resetPortrait() {
+  cancelAnimationFrame(portraitFrame);
+  portraitFrame = 0;
+  for (const property of ['x', 'y', 'tilt-x', 'tilt-y']) {
+    portraitArea.style.removeProperty(`--portrait-${property}`);
+  }
+}
+
+portraitArea.addEventListener('pointerleave', resetPortrait);
+portraitArea.addEventListener('pointercancel', resetPortrait);
+reducedMotion.addEventListener('change', resetPortrait);
+portraitPointer.addEventListener('change', resetPortrait);
+
+const entranceItems = document.querySelectorAll('.proof-grid, .project-card');
 if ('IntersectionObserver' in window && !reducedMotion.matches) {
   const entranceObserver = new IntersectionObserver(entries => {
     entries.forEach(({ target, isIntersecting }) => {
