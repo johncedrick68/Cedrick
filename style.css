@@ -1424,7 +1424,19 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 .community-messages p { margin: .2rem 0 0; font-size: .86rem; }
 
 
-#ask-dialog, #typing-dialog { width: min(48rem, calc(100% - 2rem)); }
+#typing-dialog { width: min(48rem, calc(100% - 2rem)); }
+#ask-dialog {
+  width: min(52rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#ask-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
 #ask-dialog .command-head, #typing-dialog .command-head {
   padding: 1rem clamp(1rem, 4vw, 2rem) .65rem;
 }
@@ -1434,7 +1446,16 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 .ask-prompt {
   margin: .15rem 0 .55rem;
   color: var(--ink);
-  font: 400 clamp(1.35rem, 4vw, 2.25rem)/1.15 var(--font-display);
+  font: 400 clamp(1.75rem, 4vw, 3.5rem)/1.12 var(--font-mono);
+  letter-spacing: -.045em;
+}
+#ask-dialog .command-head h2 { font: 400 .85rem/1.3 var(--font-mono); color: var(--gray-500); }
+.ask-actions { display: flex; align-items: center; gap: .4rem; }
+.ask-actions button { min-height: 2.75rem; white-space: nowrap; }
+@media (max-width: 420px) {
+  #ask-dialog { width: calc(100% - 1rem); }
+  #ask-dialog .command-head { padding-inline: .5rem; }
+  #ask-dialog .utility-body { padding-inline: .5rem; }
 }
 .ask-form { grid-template-columns: minmax(0, 1fr) auto; }
 .ask-form input {
@@ -1445,10 +1466,13 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   border-radius: 0;
 }
 .ask-form input:focus { border-bottom-color: var(--ink); }
+.ask-form input:focus-visible { outline: 2px solid transparent; box-shadow: 0 1px 0 var(--ink); }
 .ask-form input::placeholder { color: var(--gray-500); opacity: 1; }
 .ask-suggestions { margin-block: .95rem; }
 .ask-suggestions[hidden] { display: none; }
 .ask-body { display: flex; flex-direction: column; }
+.ask-followups { flex-shrink: 0; margin-block: .35rem .75rem; }
+.ask-followups button { border-radius: 999px; text-align: left; }
 .ask-thread {
   min-height: 0;
   overflow-y: auto;

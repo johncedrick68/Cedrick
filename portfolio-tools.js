@@ -4,7 +4,10 @@ document.body.insertAdjacentHTML('beforeend', `
   <dialog class="command-dialog utility-dialog" id="ask-dialog" aria-labelledby="ask-title">
     <div class="command-head">
       <h2 id="ask-title">Ask Anything</h2>
-      <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything">Close <span aria-hidden="true">×</span></button>
+      <div class="ask-actions">
+        <button class="dialog-control" type="button" data-ask-reset hidden>New chat</button>
+        <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything">Close <span aria-hidden="true">×</span></button>
+      </div>
     </div>
     <div class="utility-body ask-body">
       <p class="ask-prompt">What would you like to know?</p>
@@ -14,6 +17,7 @@ document.body.insertAdjacentHTML('beforeend', `
         <button type="button">How can I get in touch?</button>
       </div>
       <div class="ask-thread" role="region" aria-label="Conversation" tabindex="0" hidden></div>
+      <div class="ask-suggestions ask-followups" role="group" aria-label="Suggested follow-up questions" hidden></div>
       <p class="ask-status" role="status"></p>
       <form class="ask-form">
         <input id="ask-question" aria-label="Your question" type="text" maxlength="220" placeholder="Ask about John’s work" autocomplete="off" required autofocus>
@@ -55,7 +59,33 @@ const askThread = askDialog.querySelector('.ask-thread');
 const askStatus = askDialog.querySelector('.ask-status');
 const askPrompt = askDialog.querySelector('.ask-prompt');
 const askSuggestions = askDialog.querySelector('.ask-suggestions');
+const askFollowups = askDialog.querySelector('.ask-followups');
+const askReset = askDialog.querySelector('[data-ask-reset]');
 const askHistory = [];
+const askedQuestions = new Set();
+const followupsBySource = {
+  'https://pasahero-uc.vercel.app/': ['What tools did John use to build PasaHERO?', 'What did John work on for PasaHERO?', 'How does PasaHERO compare commute routes?'],
+  'https://quizziz-cedrick.vercel.app/': ['What does LTO Reviewer help learners practice?', 'What tools power LTO Reviewer?'],
+  'https://1968-clothing.vercel.app/': ['What did John build for 1968 Clothing?'],
+  '/experience': ['What kind of IT support has John done?'],
+  '/practice': ['What networking tools does John use?'],
+  '/credentials': ['Which networking credentials does John list?'],
+  '/design': ['What kind of design work is in the archive?']
+};
+const generalFollowups = ['What other projects has John built?', 'What technical skills does John use?', 'How can I get in touch?'];
+
+function showFollowups(sources) {
+  const suggestions = [...new Set([...sources.flatMap(source => followupsBySource[source.href] || []), ...generalFollowups])]
+    .filter(question => !askedQuestions.has(question.toLowerCase()))
+    .slice(0, 3);
+  askFollowups.replaceChildren(...suggestions.map(question => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = question;
+    return button;
+  }));
+  askFollowups.hidden = !suggestions.length;
+}
 
 function showPortfolioLookup(askAnswer, question, notice) {
   const query = question.toLowerCase();
@@ -81,6 +111,24 @@ function showPortfolioLookup(askAnswer, question, notice) {
 
 const askSubmit = askDialog.querySelector('.ask-form button[type="submit"]');
 let askRequest;
+
+function resetAsk() {
+  askRequest?.abort();
+  askRequest = undefined;
+  askSubmit.disabled = false;
+  askQuestion.value = '';
+  askQuestion.placeholder = 'Ask about John’s work';
+  askHistory.length = 0;
+  askedQuestions.clear();
+  askThread.replaceChildren();
+  askThread.hidden = true;
+  askFollowups.replaceChildren();
+  askFollowups.hidden = true;
+  askStatus.textContent = '';
+  askPrompt.hidden = false;
+  askSuggestions.hidden = false;
+  askReset.hidden = true;
+}
 
 async function readAskStream(response, draw) {
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -112,9 +160,14 @@ async function answerQuestion(question) {
   askSubmit.disabled = true;
   askQuestion.value = '';
   askQuestion.placeholder = 'Ask a follow-up';
+  askedQuestions.add(question.toLowerCase());
+  const fromSuggestion = document.activeElement?.closest('.ask-suggestions');
   askPrompt.hidden = true;
   askSuggestions.hidden = true;
+  askFollowups.hidden = true;
+  askReset.hidden = false;
   askThread.hidden = false;
+  if (fromSuggestion) askThread.focus({ preventScroll: true });
   const turn = document.createElement('article');
   turn.className = 'ask-turn';
   const label = document.createElement('h3');
@@ -168,6 +221,9 @@ async function answerQuestion(question) {
       });
       askAnswer.append(sources);
     }
+    showFollowups(result.sources);
+    const nearBottom = askThread.scrollHeight - askThread.scrollTop - askThread.clientHeight < 100;
+    if (nearBottom) askThread.scrollTop = askThread.scrollHeight;
     askStatus.textContent = 'Answer received. ' + result.answer;
   } catch {
     if (askRequest === request) {
@@ -193,10 +249,14 @@ askDialog.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();
   answerQuestion(askQuestion.value);
 });
-askDialog.querySelectorAll('.ask-suggestions button').forEach(button => {
-  button.addEventListener('click', () => {
-    answerQuestion(button.textContent);
-  });
+askDialog.addEventListener('click', event => {
+  const suggestion = event.target.closest('.ask-suggestions button');
+  if (suggestion) answerQuestion(suggestion.textContent);
+});
+askReset.addEventListener('click', () => {
+  resetAsk();
+  askQuestion.focus();
+  askStatus.textContent = 'New chat started.';
 });
 
 const passage = 'Good tools make everyday routes easier to understand. A clear map, useful landmarks, and a little local knowledge can help someone get where they need to go.';
@@ -293,16 +353,7 @@ function openUtility(key, opener) {
   closeCommand();
   closeMenu();
   if (key === 'typing') restartTyping();
-  else {
-    askQuestion.value = '';
-    askQuestion.placeholder = 'Ask about John’s work';
-    askHistory.length = 0;
-    askThread.replaceChildren();
-    askThread.hidden = true;
-    askStatus.textContent = '';
-    askPrompt.hidden = false;
-    askSuggestions.hidden = false;
-  }
+  else resetAsk();
   dialog.showModal();
 }
 
