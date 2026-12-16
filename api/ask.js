@@ -6,6 +6,7 @@ const knowledge = require('../lib/portfolio-knowledge');
 
 const gatewayUrl = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const model = 'google/gemini-2.5-flash-lite';
+const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 const monthlyLimit = 900;
 const visitorLimit = 5;
 const unknownAnswer = 'I don’t have that information in John’s portfolio. Ask about his projects, experience, credentials, or how to contact him.';
@@ -36,8 +37,9 @@ module.exports = async function ask(req, res) {
   if (!question || question.length > 220) return res.status(400).json({ error: 'Enter a question of up to 220 characters.' });
 
   const store = redisConfig();
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
-  if (!store || !token) return res.status(503).json({ error: 'Ask Anything is temporarily unavailable.' });
+  if (!store || (!geminiKey && !token)) return res.status(503).json({ error: 'Ask Anything is temporarily unavailable.' });
 
   try {
     const address = req.headers['x-vercel-forwarded-for']?.split(',')[0] || req.socket.remoteAddress || 'unknown';
@@ -50,10 +52,17 @@ module.exports = async function ask(req, res) {
       return res.status(429).json({ error: allowed === 0 ? 'You’ve reached the question limit. Try again in a few minutes.' : 'Ask Anything has reached its monthly limit.' });
     }
 
-    const response = await fetch(gatewayUrl, {
+    const provider = geminiKey ? 'Gemini' : 'AI Gateway';
+    const response = await fetch(geminiKey ? geminiUrl : gatewayUrl, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      headers: geminiKey
+        ? { 'x-goog-api-key': geminiKey, 'Content-Type': 'application/json' }
+        : { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(geminiKey ? {
+        systemInstruction: { parts: [{ text: instructions }] },
+        contents: [{ role: 'user', parts: [{ text: question }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 480, temperature: 0.2, thinkingConfig: { thinkingLevel: 'minimal' } }
+      } : {
         model,
         messages: [{ role: 'system', content: instructions }, { role: 'user', content: question }],
         response_format: { type: 'json_object' },
@@ -64,17 +73,20 @@ module.exports = async function ask(req, res) {
     });
     if (!response.ok) {
       const errorBody = await response.json().catch(() => null);
-      const errorCode = errorBody?.error?.code || errorBody?.error?.type;
+      const errorCode = errorBody?.error?.status || errorBody?.error?.code || errorBody?.error?.type;
       const verification = [errorBody?.error?.code, errorBody?.error?.type, errorBody?.code]
         .includes('customer_verification_required') ||
         /customer.verification|required.*payment|verify.*payment|valid payment method/i.test(errorBody?.error?.message || '');
-      const diagnostic = typeof errorCode === 'string' && /^[a-z_]{1,64}$/.test(errorCode) ? errorCode : 'unspecified';
-      console.warn('Portfolio AI Gateway returned status', response.status, diagnostic);
+      const diagnostic = typeof errorCode === 'string' && /^[a-z_]{1,64}$/i.test(errorCode) ? errorCode : 'unspecified';
+      console.warn(`Portfolio ${provider} returned status`, response.status, diagnostic);
       return res.status(503).json({ error: verification ? 'AI answers are pending provider verification.' : 'AI answers are temporarily unavailable.' });
     }
 
     const completion = await response.json();
-    const result = JSON.parse(completion.choices?.[0]?.message?.content ?? '{}');
+    const content = geminiKey
+      ? completion.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text).join('')
+      : completion.choices?.[0]?.message?.content;
+    const result = JSON.parse(content || '{}');
     const sourceIds = Array.isArray(result.sourceIds) ? result.sourceIds : [];
     const sources = [...new Set(sourceIds)]
       .filter(id => typeof id === 'string' && Object.hasOwn(knowledge, id))
