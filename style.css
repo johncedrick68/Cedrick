@@ -183,10 +183,11 @@ button:focus-visible {
   border-right: 1px solid var(--gray-200);
   backdrop-filter: blur(16px);
   overflow-y: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray-300) transparent;
 }
 
-.sidebar::-webkit-scrollbar { display: none; }
+.sidebar > :not(.sidebar-nav) { flex: none; }
 
 .sidebar-brand {
   display: inline-block;
@@ -205,9 +206,16 @@ button:focus-visible {
 
 .sidebar-nav {
   display: grid;
+  flex: 0 1 auto;
+  min-block-size: 6rem;
+  align-content: start;
   gap: .1rem;
   padding: .55rem 0;
   border-block: 1px solid var(--gray-200);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray-400) transparent;
+  scroll-padding-block: .35rem;
 }
 
 .sidebar-nav a {
