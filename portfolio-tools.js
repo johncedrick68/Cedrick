@@ -8,7 +8,7 @@ document.body.insertAdjacentHTML('beforeend', `
     </div>
     <div class="utility-body">
       <p class="ask-prompt">What would you like to know?</p>
-      <p class="utility-intro">Ask about projects, skills, or how to get in touch. Answers come from this portfolio.</p>
+      <p class="utility-intro">Ask about projects, skills, or how to get in touch. AI answers use this portfolio as their source.</p>
       <form class="ask-form">
         <label class="micro-label" for="ask-question">Your question</label>
         <input id="ask-question" type="text" maxlength="220" placeholder="Type a question about the portfolio" required autofocus>
@@ -20,6 +20,7 @@ document.body.insertAdjacentHTML('beforeend', `
         <button type="button">How can I get in touch?</button>
       </div>
       <div class="ask-answer" role="status" aria-atomic="true"></div>
+      <p class="ask-privacy">Your question is sent to an AI service. Leave out private information.</p>
     </div>
   </dialog>
   <dialog class="command-dialog utility-dialog" id="typing-dialog" aria-labelledby="typing-title">
@@ -53,50 +54,64 @@ let utilityOpener;
 const askQuestion = document.getElementById('ask-question');
 const askAnswer = askDialog.querySelector('.ask-answer');
 
-function findPortfolioAnswer(question) {
-  const query = question.toLowerCase();
-  const project = [
-    [/\b(pasahero|pasa hero|jeepney|commute|commuting)\b/, 'pasahero'],
-    [/\b(lto|driver|driving|quiz)\b/, 'ltoreviewer'],
-    [/\b(1968|clothing|streetwear|storefront)\b/, 'clothing']
-  ].find(([pattern]) => pattern.test(query));
-  if (project) {
-    const study = CASE_STUDIES[project[1]];
-    if (/\b(stack|tools|tech|technology|technologies)\b/.test(query)) {
-      return [study.stack.join(', ') + '.', '/projects', 'Browse projects'];
+const askSubmit = askDialog.querySelector('.ask-form button[type="submit"]');
+let askRequest;
+
+async function answerQuestion(question) {
+  if (!question.trim()) return;
+  askRequest?.abort();
+  const request = new AbortController();
+  askRequest = request;
+  askSubmit.disabled = true;
+  askAnswer.textContent = 'Looking through the portfolio…';
+  try {
+    const response = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(22_000)])
+    });
+    const result = await response.json();
+    if (askRequest !== request) return;
+    if (!response.ok) {
+      askAnswer.textContent = result.error || 'Ask Anything is temporarily unavailable.';
+      return;
     }
-    return [/\b(role|built|contribute)\b/.test(query) ? study.role : study.summary, study.live, 'Open live project'];
+    const answer = document.createElement('p');
+    answer.textContent = result.answer;
+    askAnswer.replaceChildren(answer);
+    if (result.sources.length) {
+      const sources = document.createElement('ul');
+      sources.className = 'ask-sources';
+      sources.setAttribute('aria-label', 'Portfolio sources');
+      result.sources.forEach(source => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'text-link';
+        link.href = source.href;
+        link.textContent = source.label + ' →';
+        link.addEventListener('click', () => askDialog.close());
+        item.append(link);
+        sources.append(item);
+      });
+      askAnswer.append(sources);
+    }
+  } catch {
+    if (askRequest === request) askAnswer.textContent = 'Ask Anything is temporarily unavailable. Try again in a moment.';
+  } finally {
+    if (askRequest === request) {
+      askRequest = undefined;
+      askSubmit.disabled = false;
+    }
   }
-  if (/\b(email|contact|touch|reach|hire|hiring|internship|available|collaborate)\b/.test(query)) {
-    return ['Email johncedricklibradilla@gmail.com for internships, IT support, freelance work, or collaborations.', '/contact', 'Contact John'];
-  }
-  if (/\b(resume|résumé|cv)\b/.test(query)) {
-    return ['John’s résumé covers his education, technical skills, and project experience.', '/John_Cedrick_Libradilla_Resume%202.pdf', 'Open résumé'];
-  }
-  if (/\b(skill|skills|stack|tools|technology|technologies|networking)\b/.test(query)) {
-    return ['John works with Cisco IOS and Packet Tracer for networking, Windows and Linux for support, React and Node.js for web apps, and Figma for design.', '/practice', 'Technical practice'];
-  }
-  if (/\b(experience|education|school|student|degree|university|who)\b/.test(query)) {
-    return ['John Cedrick Libradilla is a Cebu-based IT technician and full-stack developer studying Information Technology at the University of Cebu.', '/experience', 'View experience'];
-  }
-  if (/\b(project|projects|portfolio|work|built|build)\b/.test(query)) {
-    return ['The portfolio features PasaHERO, a Cebu commute planner, alongside LTO Reviewer and 1968 Clothing.', '/projects', 'Browse projects'];
-  }
-  return ['I couldn’t find an answer in the portfolio. Try asking about PasaHERO, John’s skills, or how to contact him.', '/contact', 'Contact John'];
 }
 
-function answerQuestion(question) {
-  if (!question.trim()) return;
-  const [answerText, href, linkText] = findPortfolioAnswer(question);
-  const paragraph = document.createElement('p');
-  paragraph.textContent = answerText;
-  const link = document.createElement('a');
-  link.className = 'text-link';
-  link.href = href;
-  link.textContent = linkText + ' →';
-  askAnswer.replaceChildren(paragraph, link);
-  link.addEventListener('click', () => askDialog.close());
-}
+askDialog.addEventListener('close', () => {
+  if (askDialog.open) return;
+  askRequest?.abort();
+  askRequest = undefined;
+  askSubmit.disabled = false;
+});
 
 askDialog.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();

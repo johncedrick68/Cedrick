@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHmac, randomUUID, timingSafeEqual } = require('node:crypto');
+const { redisConfig, redisCommand, sameOrigin } = require('../lib/portfolio-server');
 
 const ROOM = 'cedrick-portfolio:community:v1';
 const PRESENCE_WINDOW_MS = 75_000;
@@ -43,28 +44,6 @@ function visitorSession(req, res, secret) {
   return session;
 }
 
-async function redisCommand(url, token, command) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command),
-    signal: AbortSignal.timeout(4500)
-  });
-  const data = await response.json();
-  if (!response.ok || data.error) throw new Error('Community store request failed');
-  return data.result;
-}
-
-function sameOrigin(req) {
-  try {
-    const origin = new URL(req.headers.origin);
-    return origin.host === req.headers.host &&
-      (origin.protocol === 'https:' || process.env.NODE_ENV !== 'production');
-  } catch {
-    return false;
-  }
-}
-
 function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   const text = value.trim();
@@ -83,22 +62,21 @@ module.exports = async function community(req, res) {
   }
   if (Number(req.headers['content-length']) > 4096) return res.status(413).json({ error: 'Message is too long.' });
 
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return res.status(503).json({ error: 'Community is currently offline.' });
+  const store = redisConfig();
+  if (!store) return res.status(503).json({ error: 'Community is currently offline.' });
 
   const { action, name, message } = req.body ?? {};
   if (!['presence', 'read', 'post'].includes(action)) return res.status(400).json({ error: 'Invalid request.' });
 
   try {
-    const session = visitorSession(req, res, token);
+    const session = visitorSession(req, res, store.token);
     if (action === 'presence') {
       const now = Date.now();
-      const count = await redisCommand(url, token, ['EVAL', presenceScript, 1, `${ROOM}:active`, now, now - PRESENCE_WINDOW_MS, session]);
+      const count = await redisCommand(store, ['EVAL', presenceScript, 1, `${ROOM}:active`, now, now - PRESENCE_WINDOW_MS, session]);
       return res.status(200).json({ count });
     }
     if (action === 'read') {
-      const items = await redisCommand(url, token, ['LRANGE', `${ROOM}:messages`, 0, MESSAGE_LIMIT - 1]);
+      const items = await redisCommand(store, ['LRANGE', `${ROOM}:messages`, 0, MESSAGE_LIMIT - 1]);
       const cutoff = Date.now() - 86_400_000;
       return res.status(200).json({ messages: items.map(item => JSON.parse(item)).filter(item => new Date(item.at).getTime() >= cutoff).reverse() });
     }
@@ -108,8 +86,8 @@ module.exports = async function community(req, res) {
     if (!author || !text) return res.status(400).json({ error: 'Enter a display name and a message of up to 300 characters.' });
     const entry = { id: randomUUID(), author, text, at: new Date().toISOString() };
     const address = req.headers['x-vercel-forwarded-for']?.split(',')[0] || req.socket.remoteAddress || 'unknown';
-    const networkKey = sign(address, token);
-    const posted = await redisCommand(url, token, [
+    const networkKey = sign(address, store.token);
+    const posted = await redisCommand(store, [
       'EVAL', postScript, 4, `${ROOM}:messages`, `${ROOM}:post:${session}`, `${ROOM}:network:${networkKey}`, `${ROOM}:room-rate`,
       JSON.stringify(entry), MESSAGE_LIMIT
     ]);
