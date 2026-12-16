@@ -113,22 +113,31 @@ menu.querySelectorAll('a[data-section]').forEach(link => {
 const commandShortcut = document.querySelector('[data-command-shortcut]');
 if (/Mac|iPhone|iPad/.test(navigator.platform)) commandShortcut.textContent = '⌘ K';
 
-const progressBar = document.querySelector('[data-scroll-progress]');
+const progressBars = document.querySelectorAll('[data-scroll-progress]');
 let scrollFrame = 0;
 
 function updateScrollProgress() {
-  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-  const progress = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0;
-  progressBar.style.transform = `scaleX(${progress})`;
-  updateCurrentSection();
   scrollFrame = 0;
+  const scrollRoot = document.scrollingElement ?? root;
+  const scrollable = scrollRoot.scrollHeight - scrollRoot.clientHeight;
+  const scrolled = Math.max(0, scrollRoot.scrollTop);
+  // Fractional viewport pixels can leave scrollTop just short of the exact endpoint.
+  const progress = scrollable > 0 ? Math.min(scrolled / scrollable, 1) : 0;
+  const fill = scrollable > 0 && scrollable - scrolled < 0.5 ? 1 : progress;
+  progressBars.forEach(bar => { bar.style.transform = `scaleX(${fill})`; });
+  updateCurrentSection();
 }
 
-window.addEventListener('scroll', () => {
-  if (scrollFrame) return;
-  scrollFrame = requestAnimationFrame(updateScrollProgress);
-}, { passive: true });
-window.addEventListener('resize', updateScrollProgress);
+function scheduleScrollProgress() {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScrollProgress);
+}
+
+window.addEventListener('scroll', scheduleScrollProgress, { passive: true });
+window.addEventListener('resize', scheduleScrollProgress);
+window.addEventListener('pageshow', scheduleScrollProgress);
+if ('ResizeObserver' in window) {
+  new ResizeObserver(scheduleScrollProgress).observe(document.querySelector('main'));
+}
 
 const localTime = document.querySelector('[data-local-time]');
 const manilaClock = new Intl.DateTimeFormat('en-PH', {
@@ -426,37 +435,6 @@ copyButton.addEventListener('click', async () => {
 commandCopy.addEventListener('click', async () => {
   const copied = await copyEmail();
   commandCopy.querySelector('span').textContent = copied ? 'Email copied' : 'Copy unavailable';
-});
-
-const legacyPortal = document.querySelector('[data-legacy-portal]');
-const legacyToggle = document.querySelector('[data-legacy-toggle]');
-const legacyMenu = document.querySelector('[data-legacy-menu]');
-const legacyTop = document.querySelector('[data-legacy-top]');
-
-function setLegacyMenu(open) {
-  legacyMenu.hidden = !open;
-  legacyToggle.setAttribute('aria-expanded', String(open));
-  legacyToggle.setAttribute('aria-label', open ? 'Close legacy portfolio options' : 'Open legacy portfolio options');
-}
-
-legacyToggle.addEventListener('click', () => {
-  setLegacyMenu(legacyMenu.hidden);
-});
-
-legacyTop.addEventListener('click', () => {
-  setLegacyMenu(false);
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-});
-
-document.addEventListener('pointerdown', event => {
-  if (!legacyMenu.hidden && !legacyPortal.contains(event.target)) setLegacyMenu(false);
-});
-
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !legacyMenu.hidden) {
-    setLegacyMenu(false);
-    legacyToggle.focus();
-  }
 });
 
 document.querySelector('[data-year]').textContent = new Date().getFullYear();
