@@ -7,10 +7,11 @@ document.body.insertAdjacentHTML('beforeend', `
       <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything">Close <span aria-hidden="true">×</span></button>
     </div>
     <div class="utility-body">
-      <p class="utility-intro">Ask about John Cedrick’s projects, skills, or how to get in touch. Answers come from this portfolio.</p>
+      <p class="ask-prompt">What would you like to know?</p>
+      <p class="utility-intro">Ask about projects, skills, or how to get in touch. Answers come from this portfolio.</p>
       <form class="ask-form">
         <label class="micro-label" for="ask-question">Your question</label>
-        <input id="ask-question" type="text" maxlength="220" placeholder="What does PasaHERO do?" required autofocus>
+        <input id="ask-question" type="text" maxlength="220" placeholder="Type a question about the portfolio" required autofocus>
         <button class="button button-primary" type="submit">Ask</button>
       </form>
       <div class="ask-suggestions" aria-label="Suggested questions">
@@ -35,6 +36,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <p class="typing-passage" id="typing-passage"></p>
       <label class="micro-label" for="typing-input">Type the passage</label>
       <textarea id="typing-input" rows="3" placeholder="Timer starts when you type" aria-describedby="typing-passage" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
+      <div class="typing-keyboard" aria-hidden="true"></div>
       <div class="typing-actions">
         <button class="dialog-control" type="button" data-typing-restart>Restart</button>
         <p role="status" id="typing-result"></p>
@@ -114,6 +116,26 @@ const wpmOutput = document.getElementById('typing-wpm');
 const accuracyOutput = document.getElementById('typing-accuracy');
 const timeOutput = document.getElementById('typing-time');
 const typingResult = document.getElementById('typing-result');
+const typingKeyboard = typingDialog.querySelector('.typing-keyboard');
+const guideKeys = new Map();
+for (const keys of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' ']) {
+  const row = document.createElement('div');
+  row.className = 'typing-keyboard-row';
+  for (const character of keys) {
+    const key = document.createElement('kbd');
+    key.textContent = character === ' ' ? 'Space' : character;
+    if (character === ' ') key.className = 'typing-space';
+    guideKeys.set(character, key);
+    row.append(key);
+  }
+  typingKeyboard.append(row);
+}
+
+function updateKeyboard() {
+  const next = passage[typingInput.value.length]?.toLowerCase();
+  guideKeys.forEach((key, character) => key.toggleAttribute('data-next', character === next));
+}
+
 let typingStart = null;
 let typingTimer;
 
@@ -148,6 +170,7 @@ function restartTyping() {
   typingInput.readOnly = false;
   typingResult.textContent = '';
   updateTypingMetrics();
+  updateKeyboard();
 }
 
 typingInput.addEventListener('input', () => {
@@ -156,6 +179,7 @@ typingInput.addEventListener('input', () => {
     typingTimer = setInterval(updateTypingMetrics, 250);
   }
   updateTypingMetrics();
+  updateKeyboard();
   if (typingInput.value.length !== passage.length) return;
   clearInterval(typingTimer);
   typingInput.readOnly = true;

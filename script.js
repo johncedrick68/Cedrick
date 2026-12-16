@@ -262,7 +262,6 @@ document.querySelector('[data-command-theme]').addEventListener('click', event =
 
 const portraitArea = document.querySelector('[data-portrait-area]');
 if (portraitArea) {
-  const portraitHero = portraitArea.closest('.hero');
   const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const directions = new Image();
   const gazeSource = portraitArea.dataset.portraitSource;
@@ -298,14 +297,15 @@ if (portraitArea) {
     ready = true;
     renderPortrait();
   }, { once: true });
-  portraitHero.addEventListener('pointermove', event => {
+  document.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || reducedMotion.matches || !finePointer.matches) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (!directions.getAttribute('src')) directions.src = gazeSource;
     if (!portraitFrame) portraitFrame = requestAnimationFrame(renderPortrait);
-  });
-  portraitHero.addEventListener('pointerleave', resetPortrait);
-  portraitHero.addEventListener('pointercancel', resetPortrait);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', resetPortrait);
+  document.addEventListener('pointercancel', resetPortrait);
+  window.addEventListener('blur', resetPortrait);
   reducedMotion.addEventListener('change', resetPortrait);
   finePointer.addEventListener('change', resetPortrait);
 }
