@@ -1102,6 +1102,7 @@ body:has(.command-dialog[open]) { overflow: hidden; }
     border-bottom: 1px solid var(--gray-200);
     backdrop-filter: blur(16px);
   }
+  #top { scroll-margin-top: 3.75rem; }
   .mobile-progress {
     position: absolute;
     inset: auto 0 -1px;
