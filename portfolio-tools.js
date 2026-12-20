@@ -186,6 +186,7 @@ async function answerQuestion(question) {
     const nearBottom = askThread.scrollHeight - askThread.scrollTop - askThread.clientHeight < 56;
     askAnswer.classList.remove('is-thinking');
     answer.textContent = text;
+    askAnswer.classList.add('answer-ready');
     if (nearBottom) askThread.scrollTop = askThread.scrollHeight;
   };
   try {
@@ -199,7 +200,7 @@ async function answerQuestion(question) {
       ? await readAskStream(response, text => { if (askRequest === request) draw(text); })
       : await response.json();
     if (askRequest !== request) return;
-    await new Promise(resolve => setTimeout(resolve, Math.max(0, 650 - (performance.now() - thinkingStarted))));
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 1150 - (performance.now() - thinkingStarted))));
     if (askRequest !== request) return;
     if (!response.ok) {
       showPortfolioLookup(askAnswer, question, result.error);
