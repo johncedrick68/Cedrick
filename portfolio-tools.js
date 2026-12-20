@@ -313,24 +313,34 @@ function loadTypingPassage() {
   typingInput.maxLength = passage.length;
 }
 
+let cursorCharacter;
+let previousText = '';
+let correctCharacters = 0;
+
 function updateTypingCursor() {
-  const position = typingInput.selectionEnd;
-  passageCharacters.forEach((span, index) => span.toggleAttribute('data-cursor', index === position));
+  const next = passageCharacters[typingInput.selectionEnd];
+  if (next === cursorCharacter) return;
+  cursorCharacter?.removeAttribute('data-cursor');
+  next?.setAttribute('data-cursor', '');
+  cursorCharacter = next;
 }
 
 function updateTypingMetrics() {
   const text = typingInput.value;
   const elapsed = typingStart === null ? 0 : (performance.now() - typingStart) / 1000;
-  let correct = 0;
-  passageCharacters.forEach((span, index) => {
-    const entered = index < text.length;
-    const match = entered && text[index] === passage[index];
-    if (match) correct++;
-    span.classList.toggle('typed-correct', match);
-    span.classList.toggle('typed-error', entered && !match);
-  });
-  wpmOutput.value = Math.round((correct / 5) * 60 / Math.max(elapsed, 1));
-  accuracyOutput.value = `${text.length ? Math.round(correct / text.length * 100) : 100}%`;
+  if (text !== previousText) {
+    for (let index = 0; index < Math.max(text.length, previousText.length); index++) {
+      if (text[index] === previousText[index]) continue;
+      const match = text[index] === passage[index];
+      correctCharacters += Number(match) - Number(previousText[index] === passage[index]);
+      const span = passageCharacters[index];
+      span.classList.toggle('typed-correct', match);
+      span.classList.toggle('typed-error', index < text.length && !match);
+    }
+    previousText = text;
+  }
+  wpmOutput.value = Math.round((correctCharacters / 5) * 60 / Math.max(elapsed, 1));
+  accuracyOutput.value = `${text.length ? Math.round(correctCharacters / text.length * 100) : 100}%`;
   timeOutput.value = elapsed ? elapsed.toFixed(1) + ' s' : '0 s';
   return { elapsed, wpm: Number(wpmOutput.value) };
 }
@@ -342,6 +352,8 @@ function restartTyping() {
   typingInput.readOnly = false;
   typingResult.hidden = true;
   typingDialog.querySelector('.typing-round').hidden = false;
+  previousText = '';
+  correctCharacters = 0;
   loadTypingPassage();
   updateTypingMetrics();
   updateTypingCursor();

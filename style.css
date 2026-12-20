@@ -164,7 +164,7 @@ button:focus-visible {
   padding: 1.8rem 1.6rem 1.35rem;
   background: var(--bg);
   border-right: 1px solid var(--gray-200);
-  backdrop-filter: blur(16px);
+
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--gray-300) transparent;
@@ -850,7 +850,7 @@ main { margin-left: var(--sidebar); }
 
 
 dialog { color: var(--ink); }
-dialog::backdrop { background: var(--overlay); backdrop-filter: blur(14px); }
+dialog::backdrop { background: var(--overlay); backdrop-filter: blur(4px); }
 
 body:has(.detail-dialog[open]) { overflow: hidden; }
 
@@ -1064,7 +1064,7 @@ body:has(.command-dialog[open]) { overflow: hidden; }
     padding: 0 1rem;
     background: color-mix(in srgb, var(--bg) 90%, transparent);
     border-bottom: 1px solid var(--gray-200);
-    backdrop-filter: blur(16px);
+
   }
   #top { scroll-margin-top: 3.75rem; }
   .mobile-brand { font: 400 .92rem/1.2 var(--font-display); text-decoration: none; }
@@ -1366,7 +1366,7 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 }
 #ask-dialog::backdrop, #typing-dialog::backdrop {
   background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(4px);
 }
 #ask-dialog .command-head {
   padding: 1rem clamp(1rem, 4vw, 2rem) .65rem;
@@ -1529,4 +1529,70 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   .typing-keyboard { display: none; }
   #typing-dialog .utility-body { padding-inline: .65rem; }
   .typing-metrics .micro-label { font-size: .62rem; }
+}
+
+#typing-dialog {
+  width: min(70rem, calc(100% - 2rem));
+}
+#typing-dialog .utility-body {
+  padding-block: 1rem 1.4rem;
+}
+#typing-dialog .typing-round {
+  width: min(100%, 55rem);
+  margin: auto;
+}
+#typing-dialog .typing-metrics {
+  max-width: 19rem;
+  margin-bottom: 1.45rem;
+}
+#typing-dialog .typing-passage {
+  min-height: 3lh;
+  color: var(--gray-400);
+  font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+  line-height: 1.7;
+}
+#typing-dialog .typing-actions {
+  margin-top: 1rem;
+}
+#typing-dialog .typing-actions button {
+  color: var(--gray-500);
+}
+#typing-dialog .typing-actions button:hover,
+#typing-dialog .typing-actions button:focus-visible {
+  color: var(--ink);
+}
+#typing-dialog #typing-result {
+  width: min(100%, 40rem);
+  margin: auto;
+  padding: clamp(1.5rem, 5vh, 3rem) 0;
+}
+#typing-dialog #typing-result .typing-metrics {
+  margin-block: 1.3rem;
+}
+@media (max-width: 560px) {
+  #typing-dialog { width: calc(100% - 1rem); }
+  #typing-dialog .typing-passage { font-size: 1rem; line-height: 1.65; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .project-card,
+  .proof-grid,
+  .hero,
+  .detail-dialog {
+    animation-duration: .18s;
+  }
+  .sidebar,
+  .mobile-header,
+  dialog::backdrop,
+  #ask-dialog::backdrop,
+  #typing-dialog::backdrop {
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-pulse { animation: none; }
+  .entering { animation: none; }
+  .theme-opt,
+  .sidebar-nav a,
+  .mobile-menu-links a { transition-duration: 0s; }
 }

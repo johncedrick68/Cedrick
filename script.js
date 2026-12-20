@@ -164,6 +164,13 @@ if (portraitArea) {
   let ready = false;
   let portraitFrame = 0;
   let pointer;
+  let portraitVisible = true;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      portraitVisible = entry.isIntersecting;
+      if (!portraitVisible) resetPortrait();
+    }).observe(portraitArea);
+  }
 
   function resetPortrait() {
     cancelAnimationFrame(portraitFrame);
@@ -184,9 +191,11 @@ if (portraitArea) {
     }
     const column = x < -.15 ? 0 : x > .15 ? 2 : 1;
     const row = y < 0 ? 0 : 1;
+    const gaze = `${row ? 'down' : 'up'}-${['left', 'center', 'right'][column]}`;
+    if (portraitArea.dataset.gaze === gaze) return;
     portraitArea.style.setProperty('--gaze-x', `${column * 50}%`);
     portraitArea.style.setProperty('--gaze-y', `${row * 100}%`);
-    portraitArea.dataset.gaze = `${row ? 'down' : 'up'}-${['left', 'center', 'right'][column]}`;
+    portraitArea.dataset.gaze = gaze;
   }
 
   directions.addEventListener('load', () => {
@@ -194,7 +203,7 @@ if (portraitArea) {
     renderPortrait();
   }, { once: true });
   document.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || reducedMotion.matches || !finePointer.matches) return;
+    if (!portraitVisible || event.pointerType !== 'mouse' || reducedMotion.matches || !finePointer.matches) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (!directions.getAttribute('src')) directions.src = gazeSource;
     if (!portraitFrame) portraitFrame = requestAnimationFrame(renderPortrait);
