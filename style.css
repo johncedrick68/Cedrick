@@ -1521,8 +1521,8 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 #typing-result .typing-metrics { margin: 1.25rem auto; max-width: 17rem; }
 #typing-result button { padding: .5rem 1.2rem; background: var(--ink); color: var(--bg); border-radius: .75rem; }
 #typing-result button:active { opacity: .8; }
-#ask-dialog .ask-form input { font: 400 clamp(1rem, 2vw, 1.5rem)/1.4 var(--font-mono); border: none; box-shadow: none; }
-#ask-dialog .ask-form input:focus-visible { outline: 1px solid var(--gray-300); outline-offset: 3px; }
+#ask-dialog .ask-form input { font: 400 clamp(1rem, 2vw, 1.5rem)/1.4 var(--font-mono); border: 0; outline: 0; box-shadow: none; background: transparent; }
+#ask-dialog .ask-form input:focus-visible { outline: 0; box-shadow: none; }
 #ask-dialog .ask-form:has(input:placeholder-shown) button { visibility: hidden; }
 #ask-dialog .ask-turn .ask-answer p { font: 400 clamp(1rem, 2vw, 1.55rem)/1.5 var(--font-mono); max-width: 50ch; }
 @media (max-width: 480px) {
