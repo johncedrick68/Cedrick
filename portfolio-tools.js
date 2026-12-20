@@ -180,9 +180,11 @@ async function answerQuestion(question) {
   turn.append(label, askAnswer);
   askThread.append(turn);
   askThread.scrollTop = askThread.scrollHeight;
-  askStatus.textContent = 'Preparing an answer.';
+  askStatus.textContent = 'Thinking.';
+  const thinkingStarted = performance.now();
   const draw = text => {
     const nearBottom = askThread.scrollHeight - askThread.scrollTop - askThread.clientHeight < 56;
+    askAnswer.classList.remove('is-thinking');
     answer.textContent = text;
     if (nearBottom) askThread.scrollTop = askThread.scrollHeight;
   };
@@ -196,6 +198,8 @@ async function answerQuestion(question) {
     const result = response.headers.get('Content-Type')?.includes('application/x-ndjson')
       ? await readAskStream(response, text => { if (askRequest === request) draw(text); })
       : await response.json();
+    if (askRequest !== request) return;
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 650 - (performance.now() - thinkingStarted))));
     if (askRequest !== request) return;
     if (!response.ok) {
       showPortfolioLookup(askAnswer, question, result.error);
@@ -227,6 +231,7 @@ async function answerQuestion(question) {
     askStatus.textContent = 'Answer received. ' + result.answer;
   } catch {
     if (askRequest === request) {
+      askAnswer.classList.remove('is-thinking');
       showPortfolioLookup(askAnswer, question);
       askStatus.textContent = 'AI answer unavailable.';
     }

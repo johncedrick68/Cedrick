@@ -1256,7 +1256,7 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   cursor: pointer;
 }
 .ask-suggestions button:hover { color: var(--ink); background: var(--gray-50); }
-.ask-answer:not(:empty) { padding: .8rem; background: var(--hero-surface); border-radius: 8px; }
+.ask-answer:not(:empty) { padding: .15rem 0; background: transparent; border: 0; border-radius: 0; }
 .ask-answer p { margin: 0 0 .35rem; }
 .ask-answer p { white-space: pre-line; }
 .ask-sources { display: flex; flex-wrap: wrap; gap: .35rem .75rem; margin: .55rem 0 0; padding: 0; list-style: none; }
@@ -1596,3 +1596,16 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   .sidebar-nav a,
   .mobile-menu-links a { transition-duration: 0s; }
 }
+
+.ask-answer.is-thinking { display: flex; align-items: center; gap: .65rem; color: var(--gray-500); }
+.ask-answer.is-thinking::before {
+  content: '';
+  flex: 0 0 .75rem;
+  height: .75rem;
+  border: 2px solid var(--gray-300);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: ask-thinking .8s linear infinite;
+}
+@keyframes ask-thinking { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ask-answer.is-thinking::before { animation: none; } }
