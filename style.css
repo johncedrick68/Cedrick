@@ -34,8 +34,8 @@
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --thinking-ease: cubic-bezier(.22, .85, .28, 1.05);
   --thinking-resize: 300ms;
-  --thinking-reveal: 180ms;
-  --thinking-letter-stagger: 11ms;
+  --generate-word-stagger: 200ms;
+  --generate-blur: 10px;
   --thinking-wave: 1200ms;
   --thinking-dot-step: 48ms;
   --thinking-badge-width: 9.5rem;
@@ -45,8 +45,6 @@
   --thinking-icon-size: .9rem;
   --thinking-icon-gap: .07rem;
   --thinking-type-size: .75rem;
-  --thinking-status-reveal: 300ms;
-  --ask-reply-reveal: 420ms;
   --thinking-orbit: 2200ms;
   --thinking-orb-stagger: 733ms;
   --thinking-orb-size: .3rem;
@@ -1675,17 +1673,6 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 }
 
 .thinking-loader-label { white-space: pre; }
-.thinking-loader-letter {
-  display: inline-block;
-  animation: thinking-letter var(--thinking-reveal) var(--ease-out) both;
-  animation-delay: calc(var(--letter-index) * var(--thinking-letter-stagger));
-}
-
-@keyframes thinking-letter {
-  from { opacity: 0; filter: blur(4px); transform: translateY(2px); }
-  to { opacity: 1; filter: blur(0); transform: translateY(0); }
-}
-
 /* Compact alternatives keep the status readable without the pill. */
 .thinking-loader:is([data-variant="status"], [data-variant="orbs"]) {
   inline-size: auto;
@@ -1706,11 +1693,6 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   inline-size: var(--thinking-icon-size);
   text-align: center;
   color: var(--gray-500);
-}
-
-.thinking-status-reveal {
-  display: inline-block;
-  animation: thinking-letter var(--thinking-status-reveal) var(--ease-out) both;
 }
 
 .thinking-loader-orbs {
@@ -1749,13 +1731,11 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   .thinking-loader::before { transition: none; }
   .thinking-loader-grid span,
   .thinking-loader-orbs,
-  .thinking-loader-orbs span,
-  .thinking-status-reveal,
-  .thinking-loader-letter { animation: none; }
+  .thinking-loader-orbs span { animation: none; }
 }
 
 /* Fade the outgoing status in place before swapping its text. */
-.thinking-loader.is-leaving {
+.ask-stage-leaving {
   animation: ask-stage-out var(--ask-stage-exit) ease-in both;
 }
 
@@ -1763,14 +1743,22 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   to { opacity: 0; transform: translateY(-2px); filter: blur(2px); }
 }
 
-.ask-answer .answer-ready { animation: ask-answer-in var(--ask-reply-reveal) var(--ease-out) both; }
-@keyframes ask-answer-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+.text-generate-word {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  animation: text-generate-in var(--generate-duration, 500ms) ease-out both;
+  animation-delay: calc(var(--word-index) * var(--generate-word-stagger));
 }
+
+@keyframes text-generate-in {
+  from { opacity: 0; filter: blur(var(--generate-blur)); }
+  to { opacity: 1; filter: blur(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .thinking-loader.is-leaving,
-  .ask-answer .answer-ready { animation: none; }
+  .ask-stage-leaving,
+  .text-generate-word { animation: none; }
 }
 
 /* Immediate, restrained feedback for touch and keyboard controls. */

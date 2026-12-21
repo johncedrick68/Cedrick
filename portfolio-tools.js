@@ -122,6 +122,8 @@ function waitForAskBeat(milliseconds, signal) {
 const ASK_TIMING = Object.freeze({
   thinking: 1600,
   analyzing: 1800,
+  goodQuestion: 1500,
+  savingTokens: 2300,
   stageExit: 180,
   reducedMotion: 350
 });
@@ -133,11 +135,36 @@ const THINKING_STATES = {
   analyzing: { label: 'analyzing…', icon: '≡', dotOrder: (row, column) => row * 5 + column }
 };
 
+function TextGenerateEffect({ words, className, filter = true, duration = 0.5, animate = true }) {
+  const text = document.createElement('span');
+  text.className = className ? 'text-generate ' + className : 'text-generate';
+  if (!animate) {
+    text.textContent = words;
+    return text;
+  }
+
+  text.style.setProperty('--generate-duration', (duration || 1) + 's');
+  if (!filter) text.style.setProperty('--generate-blur', '0px');
+  let wordIndex = 0;
+  for (const word of words.split(/(\s+)/)) {
+    if (!word) continue;
+    if (/^\s+$/.test(word)) {
+      text.append(word);
+      continue;
+    }
+    const part = document.createElement('span');
+    part.className = 'text-generate-word';
+    part.style.setProperty('--word-index', wordIndex++);
+    part.textContent = word;
+    text.append(part);
+  }
+  return text;
+}
+
 function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
   const element = document.createElement('div');
   element.className = 'thinking-loader';
   element.dataset.variant = variant;
-  element.style.setProperty('--ask-stage-exit', ASK_TIMING.stageExit + 'ms');
   element.setAttribute('role', 'status');
   const status = document.createElement('span');
   status.className = 'thinking-loader-status';
@@ -159,7 +186,6 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
 
   function setState(nextState) {
     const { label: copy, dotOrder, icon: glyph } = THINKING_STATES[nextState];
-    const settled = Boolean(element.dataset.state);
     if (variant === 'dots') {
       dots.forEach((dot, index) => {
         dot.style.setProperty('--dot-order', dotOrder(Math.floor(index / 5), index % 5));
@@ -167,33 +193,16 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
     }
     element.dataset.state = nextState;
     status.textContent = copy;
-    if (variant === 'status') {
-      const line = document.createElement('span');
-      line.className = 'thinking-status-reveal';
-      line.textContent = copy;
-      label.replaceChildren(line);
-      icon.textContent = glyph;
-      return;
-    }
-    if (variant === 'orbs') {
-      label.textContent = copy;
-      return;
-    }
-    label.replaceChildren(...Array.from(copy, (character, index) => {
-      const letter = document.createElement('span');
-      letter.textContent = character;
-      letter.style.setProperty('--letter-index', index);
-      if (settled) letter.className = 'thinking-loader-letter';
-      return letter;
-    }));
+    if (variant === 'status') icon.textContent = glyph;
+    label.replaceChildren(TextGenerateEffect({ words: copy }));
   }
 
   setState(state);
   return { element, setState };
 }
 
-function fadeAskLoader(loader, signal) {
-  loader.element.classList.add('is-leaving');
+function fadeAskStage(stage, signal) {
+  stage.classList.add('ask-stage-leaving');
   return waitForAskBeat(ASK_TIMING.stageExit, signal);
 }
 
@@ -201,10 +210,10 @@ async function playAskLoading(loader, signal) {
   const reduce = reducedMotion.matches;
   await waitForAskBeat(reduce ? ASK_TIMING.reducedMotion : ASK_TIMING.thinking, signal);
   if (reduce || signal.aborted) return;
-  await fadeAskLoader(loader, signal);
+  await fadeAskStage(loader.element, signal);
   if (signal.aborted) return;
   loader.setState('analyzing');
-  loader.element.classList.remove('is-leaving');
+  loader.element.classList.remove('ask-stage-leaving');
   await waitForAskBeat(ASK_TIMING.analyzing, signal);
 }
 
@@ -232,6 +241,7 @@ async function answerQuestion(question) {
   label.textContent = question;
   const askAnswer = document.createElement('div');
   askAnswer.className = 'ask-answer';
+  askAnswer.style.setProperty('--ask-stage-exit', ASK_TIMING.stageExit + 'ms');
   const loader = createThinkingLoader({ variant: askLoaderVariant });
   askAnswer.append(loader.element);
   turn.append(label, askAnswer);
@@ -241,11 +251,11 @@ async function answerQuestion(question) {
 
   function present(text) {
     const line = document.createElement('p');
-    line.textContent = text;
-    line.className = 'answer-ready';
+    line.append(TextGenerateEffect({ words: text, animate: !slideSignal.aborted }));
     askAnswer.replaceChildren(line);
     askThread.scrollTop = 0;
     askStatus.textContent = text;
+    return line;
   }
 
   try {
@@ -264,7 +274,17 @@ async function answerQuestion(question) {
     ]);
     if (askRequest !== request) return;
     if (!reducedMotion.matches && !slideSignal.aborted) {
-      await fadeAskLoader(loader, slideSignal);
+      await fadeAskStage(loader.element, slideSignal);
+      const beats = [
+        ['Good question.', ASK_TIMING.goodQuestion],
+        ['I’m saving my tokens.', ASK_TIMING.savingTokens]
+      ];
+      for (const [text, hold] of beats) {
+        if (slideSignal.aborted) break;
+        const line = present(text);
+        await waitForAskBeat(hold, slideSignal);
+        if (!slideSignal.aborted) await fadeAskStage(line, slideSignal);
+      }
     }
     if (askRequest === request) present(result.answer);
   } catch (error) {

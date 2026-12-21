@@ -15,10 +15,9 @@ module.exports = async function ask(req, res) {
   if (!question || question.length > 220) return res.status(400).json({ error: 'Enter a question of up to 220 characters.' });
 
   const replies = [
-    'The answer might be hiding in plain sight. Have a look around :)',
-    'That sounds like a good one for your search bar. Give it a try :)',
-    'I’m saving the tokens for another day. Try the projects page or search it yourself :)',
-    'Good question. I will leave this little investigation to you :)'
+    'Give it a quick search yourself :)',
+    'Your search bar can take it from here :)',
+    'The portfolio has clues. The rest is yours to look up :)'
   ];
   return res.status(200).json({
     answer: replies[Math.floor(Math.random() * replies.length)],
