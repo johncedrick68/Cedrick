@@ -1,6 +1,6 @@
 # Ask Anything loader motion
 
-The current Ask Anything flow uses two loading states and one reply. Thinking lasts 1.2 s. Analyzing lasts at least 1.4 s and remains visible until the reply is available. The reply replaces the loader and uses the existing 220 ms entrance. There are no interstitial slides or completion badge. AIStatus is the default, and the dot matrix and orbs variants use the same two states. Reduced motion shows a brief static Thinking state before the reply.
+The current Ask Anything flow uses two loading states and one reply. Thinking lasts 1.6 s. Analyzing lasts at least 1.8 s and remains visible until the reply is available. Each loader fades out over 180 ms. The reply replaces the loader and fades in over 420 ms. There are no interstitial slides or completion badge. AIStatus is the default, and the dot matrix and orbs variants use the same two states. Reduced motion shows a brief static Thinking state before the reply.
 
 ## Reference studies for the earlier slideshow
 

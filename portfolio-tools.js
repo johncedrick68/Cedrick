@@ -120,8 +120,9 @@ function waitForAskBeat(milliseconds, signal) {
 }
 
 const ASK_TIMING = Object.freeze({
-  thinking: 1200,
-  analyzing: 1400,
+  thinking: 1600,
+  analyzing: 1800,
+  stageExit: 180,
   reducedMotion: 350
 });
 const requestedAskLoader = new URLSearchParams(location.search).get('ask-loader');
@@ -136,6 +137,7 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
   const element = document.createElement('div');
   element.className = 'thinking-loader';
   element.dataset.variant = variant;
+  element.style.setProperty('--ask-stage-exit', ASK_TIMING.stageExit + 'ms');
   element.setAttribute('role', 'status');
   const status = document.createElement('span');
   status.className = 'thinking-loader-status';
@@ -190,11 +192,19 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
   return { element, setState };
 }
 
+function fadeAskLoader(loader, signal) {
+  loader.element.classList.add('is-leaving');
+  return waitForAskBeat(ASK_TIMING.stageExit, signal);
+}
+
 async function playAskLoading(loader, signal) {
   const reduce = reducedMotion.matches;
   await waitForAskBeat(reduce ? ASK_TIMING.reducedMotion : ASK_TIMING.thinking, signal);
   if (reduce || signal.aborted) return;
+  await fadeAskLoader(loader, signal);
+  if (signal.aborted) return;
   loader.setState('analyzing');
+  loader.element.classList.remove('is-leaving');
   await waitForAskBeat(ASK_TIMING.analyzing, signal);
 }
 
@@ -253,7 +263,10 @@ async function answerQuestion(question) {
       playAskLoading(loader, slideSignal)
     ]);
     if (askRequest !== request) return;
-    present(result.answer);
+    if (!reducedMotion.matches && !slideSignal.aborted) {
+      await fadeAskLoader(loader, slideSignal);
+    }
+    if (askRequest === request) present(result.answer);
   } catch (error) {
     if (askRequest === request) {
       showPortfolioLookup(askAnswer, question, error.message);

@@ -45,7 +45,8 @@
   --thinking-icon-size: .9rem;
   --thinking-icon-gap: .07rem;
   --thinking-type-size: .75rem;
-  --thinking-status-reveal: 210ms;
+  --thinking-status-reveal: 300ms;
+  --ask-reply-reveal: 420ms;
   --thinking-orbit: 2200ms;
   --thinking-orb-stagger: 733ms;
   --thinking-orb-size: .3rem;
@@ -1753,12 +1754,22 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   .thinking-loader-letter { animation: none; }
 }
 
-.ask-answer .answer-ready { animation: ask-answer-in .22s var(--ease-out) both; }
+/* Fade the outgoing status in place before swapping its text. */
+.thinking-loader.is-leaving {
+  animation: ask-stage-out var(--ask-stage-exit) ease-in both;
+}
+
+@keyframes ask-stage-out {
+  to { opacity: 0; transform: translateY(-2px); filter: blur(2px); }
+}
+
+.ask-answer .answer-ready { animation: ask-answer-in var(--ask-reply-reveal) var(--ease-out) both; }
 @keyframes ask-answer-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .thinking-loader.is-leaving,
   .ask-answer .answer-ready { animation: none; }
 }
 
