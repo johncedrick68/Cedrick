@@ -120,10 +120,10 @@ function waitForAskBeat(milliseconds, signal) {
 }
 
 const ASK_TIMING = Object.freeze({
-  thinking: 1600,
-  analyzing: 1800,
-  goodQuestion: 1500,
-  savingTokens: 2300,
+  thinking: 2300,
+  analyzing: 2600,
+  goodQuestion: 2200,
+  savingTokens: 3000,
   stageExit: 180,
   reducedMotion: 350
 });
@@ -131,8 +131,8 @@ const requestedAskLoader = new URLSearchParams(location.search).get('ask-loader'
 const askLoaderVariant = ['dots', 'orbs'].includes(requestedAskLoader) ? requestedAskLoader : 'status';
 
 const THINKING_STATES = {
-  thinking: { label: 'thinking…', icon: '✦', dotOrder: (row, column) => (row * 17 + column * 11) % 25 },
-  analyzing: { label: 'analyzing…', icon: '≡', dotOrder: (row, column) => row * 5 + column }
+  thinking: { label: 'thinking…', dotOrder: (row, column) => (row * 17 + column * 11) % 25 },
+  analyzing: { label: 'analyzing…', dotOrder: (row, column) => row * 5 + column }
 };
 
 function TextGenerateEffect({ words, className, filter = true, duration = 0.5, animate = true }) {
@@ -185,7 +185,7 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
   element.append(status, visual);
 
   function setState(nextState) {
-    const { label: copy, dotOrder, icon: glyph } = THINKING_STATES[nextState];
+    const { label: copy, dotOrder } = THINKING_STATES[nextState];
     if (variant === 'dots') {
       dots.forEach((dot, index) => {
         dot.style.setProperty('--dot-order', dotOrder(Math.floor(index / 5), index % 5));
@@ -193,7 +193,19 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
     }
     element.dataset.state = nextState;
     status.textContent = copy;
-    if (variant === 'status') icon.textContent = glyph;
+    if (variant === 'status') {
+      if (nextState === 'thinking') {
+        const star = document.createElement('span');
+        star.className = 'thinking-star';
+        star.textContent = '✦';
+        icon.replaceChildren(star);
+      } else {
+        const bars = document.createElement('span');
+        bars.className = 'analyzing-bars';
+        bars.append(...Array.from({ length: 3 }, () => document.createElement('span')));
+        icon.replaceChildren(bars);
+      }
+    }
     label.replaceChildren(TextGenerateEffect({ words: copy }));
   }
 
