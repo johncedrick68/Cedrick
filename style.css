@@ -1700,6 +1700,8 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   padding-inline: 0;
 }
 
+.thinking-loader[data-variant="status"] { min-block-size: 1lh; }
+
 .thinking-loader[data-variant="status"] .thinking-loader-icon {
   display: grid;
   place-items: center;
