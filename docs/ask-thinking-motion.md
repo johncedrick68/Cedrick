@@ -27,4 +27,4 @@ The 9.13 s clip shows four loaders side by side. I sampled 274 frames at 30 fps.
 
 ## Try the variants
 
-Open Ask Anything on any portfolio page. The default uses the dot matrix. Add `?ask-loader=status` for the elapsed status row or `?ask-loader=orbs` for Depth Orbs. Each variant uses the same dialog, response, and skip control. The longer on-screen reading time is intentional. These are CSS animations, and the underlying status text remains readable with animations disabled.
+Open Ask Anything on any portfolio page. The default is AIStatus. Add `?ask-loader=dots` for the dot matrix or `?ask-loader=orbs` for Depth Orbs. Each variant uses the same dialog, response, and skip control. The longer on-screen reading time is intentional. These are CSS animations, and the underlying status text remains readable with animations disabled.

@@ -139,7 +139,7 @@ const STATUS_TIMING = Object.freeze({
 });
 const STATUS_TICK = 1000;
 const requestedAskLoader = new URLSearchParams(location.search).get('ask-loader');
-const askLoaderVariant = ['status', 'orbs'].includes(requestedAskLoader) ? requestedAskLoader : 'dots';
+const askLoaderVariant = ['dots', 'orbs'].includes(requestedAskLoader) ? requestedAskLoader : 'status';
 
 const THINKING_STATES = {
   thinking: { label: 'Thinking', dotOrder: (row, column) => (row * 17 + column * 11) % 25 },
