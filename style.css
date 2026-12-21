@@ -1618,3 +1618,25 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .ask-answer.answer-ready { animation: none; }
 }
+
+/* Immediate, restrained feedback for touch and keyboard controls. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-toggle,
+  .theme-opt,
+  .project-card button,
+  .ask-form button,
+  .typing-actions button,
+  #typing-result button {
+    transition: transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s ease, background-color .18s ease;
+  }
+  .menu-toggle:active,
+  .theme-opt:active,
+  .project-card button:active,
+  .ask-form button:active,
+  .typing-actions button:active,
+  #typing-result button:active { transform: scale(.97); }
+}
+@media (hover: none), (pointer: coarse) {
+  ::view-transition-new(root) { animation-duration: .28s; }
+  body { transition-duration: .2s; }
+}

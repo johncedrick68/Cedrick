@@ -14,8 +14,14 @@ module.exports = async function ask(req, res) {
   const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
   if (!question || question.length > 220) return res.status(400).json({ error: 'Enter a question of up to 220 characters.' });
 
+  const replies = [
+    'You found the question box. The rest of the site has the clues :)',
+    'That answer is probably a short search away. Go on, I believe in you.',
+    'I’m saving the tokens for another day. Try the projects page or search it yourself :)',
+    'Curiosity looks good on you. The search bar is all yours.'
+  ];
   return res.status(200).json({
-    answer: 'I’d rather save the tokens on that one. Have a look around the site, or search it yourself :)',
+    answer: replies[Math.floor(Math.random() * replies.length)],
     sources: [],
     local: true
   });
