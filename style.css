@@ -1421,6 +1421,9 @@ body:has(.command-dialog[open]) { overflow: hidden; }
 .ask-body .ask-form { flex-shrink: 0; }
 .ask-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 560px) {
+  #ask-dialog { min-block-size: min(21rem, calc(100dvh - 2rem)); }
+  #ask-dialog::backdrop { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+  #ask-dialog .ask-answer { min-block-size: 5rem; }
   #ask-dialog .ask-form input { font-size: 1rem; }
 }
 .typing-metrics { max-width: 19rem; margin: 0 auto 1.5rem; }

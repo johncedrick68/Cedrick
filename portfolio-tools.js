@@ -123,8 +123,8 @@ async function playAskSlides(present, signal) {
   if (reducedMotion.matches || signal.aborted) return;
 
   const slides = [
-    ['A small portfolio, built in Cebu.', 1600],
-    ['PasaHERO helps commuters plan a jeepney trip around Cebu City.', 2200]
+    ['I work across web development, IT support, and visual design.', 1600],
+    ['The portfolio brings together projects, technical practice, and design work.', 2200]
   ];
   for (const [line, duration] of slides) {
     if (signal.aborted) return;
