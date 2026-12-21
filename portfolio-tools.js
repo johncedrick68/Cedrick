@@ -5,7 +5,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="command-head">
       <div class="ask-actions">
         <button class="dialog-control" type="button" data-ask-reset hidden>New chat</button>
-        <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything">Close <span aria-hidden="true">×</span></button>
+        <button class="dialog-control" type="button" data-utility-close aria-label="Close Ask Anything"><span class="ask-close-label">Close</span> <span aria-hidden="true">×</span></button>
       </div>
     </div>
     <div class="utility-body ask-body">
@@ -90,6 +90,7 @@ const askSubmit = askDialog.querySelector('.ask-form button[type="submit"]');
 let askRequest;
 
 function resetAsk() {
+  delete askDialog.dataset.replied;
   askRequest?.abort();
   askRequest = undefined;
   askSubmit.disabled = false;
@@ -119,53 +120,16 @@ function waitForAskBeat(milliseconds, signal) {
 }
 
 const ASK_TIMING = Object.freeze({
-  firstSlideDelay: 900,
-  thinking: 2450,
-  reading: 2820,
-  connecting: 2800,
-  wrapping: 2830,
-  ready: 850,
+  thinking: 1200,
+  analyzing: 1400,
   reducedMotion: 350
 });
-
-const STATUS_TIMING = Object.freeze({
-  firstSlideDelay: 350,
-  thinking: 1900,
-  reading: 2450,
-  connecting: 2200,
-  wrapping: 2200,
-  ready: 0,
-  reducedMotion: ASK_TIMING.reducedMotion
-});
-const STATUS_TICK = 1000;
 const requestedAskLoader = new URLSearchParams(location.search).get('ask-loader');
 const askLoaderVariant = ['dots', 'orbs'].includes(requestedAskLoader) ? requestedAskLoader : 'status';
 
 const THINKING_STATES = {
-  thinking: { label: 'Thinking', dotOrder: (row, column) => (row * 17 + column * 11) % 25 },
-  reading: { label: 'Reading', dotOrder: (row, column) => row * 5 + column },
-  connecting: {
-    label: 'Connecting',
-    dotOrder: (row, column) => Math.round((Math.atan2(row - 2, column - 2) + Math.PI) * 12 / Math.PI)
-  },
-  wrapping: { label: 'Wrapping up', dotOrder: (row, column) => (row + column) * 3 },
-  ready: { label: 'Ready' }
-};
-
-const STATUS_ICONS = {
-  thinking: '✦',
-  reading: '⌕',
-  connecting: '≡',
-  wrapping: '↗',
-  ready: '✓'
-};
-const STATUS_DETAILS = {
-  reading: 'Portfolio',
-  connecting: 'Projects and practice'
-};
-const STATUS_LABELS = {
-  connecting: 'Reviewing',
-  wrapping: 'Preparing reply'
+  thinking: { label: 'thinking…', icon: '✦', dotOrder: (row, column) => (row * 17 + column * 11) % 25 },
+  analyzing: { label: 'analyzing…', icon: '≡', dotOrder: (row, column) => row * 5 + column }
 };
 
 function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
@@ -186,49 +150,29 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
     icon.classList.add(variant === 'dots' ? 'thinking-loader-grid' : 'thinking-loader-orbs');
     icon.append(...dots);
   }
-  const check = document.createElement('span');
-  check.className = 'thinking-loader-check';
-  check.textContent = STATUS_ICONS.ready;
   const label = document.createElement('span');
   label.className = 'thinking-loader-label';
-  const detail = document.createElement('span');
-  detail.className = 'thinking-loader-detail';
-  const time = document.createElement('span');
-  time.className = 'thinking-loader-time';
-  visual.append(icon);
-  if (variant !== 'status') visual.append(check);
-  visual.append(label);
-  if (variant === 'status') visual.append(detail, time);
+  visual.append(icon, label);
   element.append(status, visual);
-  let elapsed = 0;
-
-  function setElapsed(seconds) {
-    elapsed = seconds;
-    time.textContent = element.dataset.state === 'ready' ? '' : seconds + 's';
-  }
 
   function setState(nextState) {
-    const { label: copy, dotOrder } = THINKING_STATES[nextState];
+    const { label: copy, dotOrder, icon: glyph } = THINKING_STATES[nextState];
     const settled = Boolean(element.dataset.state);
-    if (variant === 'dots' && dotOrder) {
+    if (variant === 'dots') {
       dots.forEach((dot, index) => {
         dot.style.setProperty('--dot-order', dotOrder(Math.floor(index / 5), index % 5));
       });
     }
     element.dataset.state = nextState;
+    status.textContent = copy;
     if (variant === 'status') {
-      const caption = nextState === 'ready' ? 'Ready in ' + elapsed + 's' : STATUS_LABELS[nextState] || copy;
       const line = document.createElement('span');
       line.className = 'thinking-status-reveal';
-      line.textContent = caption;
+      line.textContent = copy;
       label.replaceChildren(line);
-      icon.textContent = STATUS_ICONS[nextState];
-      detail.textContent = STATUS_DETAILS[nextState] || '';
-      status.textContent = caption;
-      setElapsed(elapsed);
+      icon.textContent = glyph;
       return;
     }
-    status.textContent = copy;
     if (variant === 'orbs') {
       label.textContent = copy;
       return;
@@ -243,32 +187,15 @@ function createThinkingLoader({ state = 'thinking', variant = 'dots' } = {}) {
   }
 
   setState(state);
-  return { element, setState, setElapsed };
+  return { element, setState };
 }
 
-async function playAskSlides(loader, present, signal, timing) {
-  if (reducedMotion.matches) {
-    await waitForAskBeat(timing.reducedMotion, signal);
-    return;
-  }
-
-  await waitForAskBeat(timing.firstSlideDelay, signal);
-  if (signal.aborted) return;
-  present('I work across web development, IT support, and visual design.');
-
-  await waitForAskBeat(timing.thinking - timing.firstSlideDelay, signal);
-  if (signal.aborted) return;
-  loader.setState('reading');
-
-  await waitForAskBeat(timing.reading, signal);
-  if (signal.aborted) return;
-  loader.setState('connecting');
-  present('The portfolio brings together projects, technical practice, and design work.');
-
-  await waitForAskBeat(timing.connecting, signal);
-  if (signal.aborted) return;
-  loader.setState('wrapping');
-  await waitForAskBeat(timing.wrapping, signal);
+async function playAskLoading(loader, signal) {
+  const reduce = reducedMotion.matches;
+  await waitForAskBeat(reduce ? ASK_TIMING.reducedMotion : ASK_TIMING.thinking, signal);
+  if (reduce || signal.aborted) return;
+  loader.setState('analyzing');
+  await waitForAskBeat(ASK_TIMING.analyzing, signal);
 }
 
 async function answerQuestion(question) {
@@ -278,6 +205,7 @@ async function answerQuestion(question) {
   const presentation = new AbortController();
   const slideSignal = AbortSignal.any([request.signal, presentation.signal]);
   askRequest = request;
+  delete askDialog.dataset.replied;
   askSubmit.disabled = true;
   askQuestion.value = '';
   askQuestion.placeholder = 'Ask another question';
@@ -295,18 +223,7 @@ async function answerQuestion(question) {
   const askAnswer = document.createElement('div');
   askAnswer.className = 'ask-answer';
   const loader = createThinkingLoader({ variant: askLoaderVariant });
-  const timing = askLoaderVariant === 'status' ? STATUS_TIMING : ASK_TIMING;
-  const startedAt = performance.now();
-  const updateElapsed = () => loader.setElapsed(Math.round((performance.now() - startedAt) / STATUS_TICK));
-  let elapsedTimer;
-  if (askLoaderVariant === 'status') {
-    updateElapsed();
-    elapsedTimer = setInterval(updateElapsed, STATUS_TICK);
-    slideSignal.addEventListener('abort', () => clearInterval(elapsedTimer), { once: true });
-  }
-  const slide = document.createElement('div');
-  slide.className = 'ask-slide';
-  askAnswer.append(loader.element, slide);
+  askAnswer.append(loader.element);
   turn.append(label, askAnswer);
   askThread.replaceChildren(turn);
   askThread.focus({ preventScroll: true });
@@ -316,7 +233,7 @@ async function answerQuestion(question) {
     const line = document.createElement('p');
     line.textContent = text;
     line.className = 'answer-ready';
-    slide.replaceChildren(line);
+    askAnswer.replaceChildren(line);
     askThread.scrollTop = 0;
     askStatus.textContent = text;
   }
@@ -333,14 +250,10 @@ async function answerQuestion(question) {
         if (!response.ok) throw new Error(body.error || 'Replies are temporarily unavailable.');
         return body;
       }),
-      playAskSlides(loader, present, slideSignal, timing)
+      playAskLoading(loader, slideSignal)
     ]);
     if (askRequest !== request) return;
-    if (askLoaderVariant === 'status') updateElapsed();
-    clearInterval(elapsedTimer);
-    loader.setState('ready');
-    if (!reducedMotion.matches && timing.ready) await waitForAskBeat(timing.ready, slideSignal);
-    if (askRequest === request) present(result.answer);
+    present(result.answer);
   } catch (error) {
     if (askRequest === request) {
       showPortfolioLookup(askAnswer, question, error.message);
@@ -349,7 +262,9 @@ async function answerQuestion(question) {
   } finally {
     presentation.abort();
     if (askRequest === request) {
-      const moveFocus = document.activeElement === askSkip;
+      const moveFocus = [askSkip, askReset].includes(document.activeElement);
+      askDialog.dataset.replied = '';
+      askReset.hidden = true;
       askRequest = undefined;
       askSubmit.disabled = false;
       askForm.hidden = false;
