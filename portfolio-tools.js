@@ -11,7 +11,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="utility-body ask-body">
       <p class="ask-prompt">what do you want to ask?</p>
       <div class="ask-thread" role="region" aria-label="Conversation" tabindex="0" hidden></div>
-      <div class="ask-suggestions ask-followups" role="group" aria-label="Suggested follow-up questions" hidden></div>
+      <button class="dialog-control ask-skip" type="button" hidden>Skip to reply</button>
       <p class="ask-status" role="status"></p>
       <form class="ask-form">
         <input id="ask-question" aria-label="Your question" type="text" maxlength="220" placeholder="Type a question…" autocomplete="off" required autofocus>
@@ -61,34 +61,9 @@ const askQuestion = document.getElementById('ask-question');
 const askThread = askDialog.querySelector('.ask-thread');
 const askStatus = askDialog.querySelector('.ask-status');
 const askPrompt = askDialog.querySelector('.ask-prompt');
-const askFollowups = askDialog.querySelector('.ask-followups');
+const askSkip = askDialog.querySelector('.ask-skip');
+const askForm = askDialog.querySelector('.ask-form');
 const askReset = askDialog.querySelector('[data-ask-reset]');
-const askHistory = [];
-const askedQuestions = new Set();
-const followupsBySource = {
-  'https://pasahero-uc.vercel.app/': ['What tools did John use to build PasaHERO?', 'What did John work on for PasaHERO?', 'How does PasaHERO compare commute routes?'],
-  'https://quizziz-cedrick.vercel.app/': ['What does LTO Reviewer help learners practice?', 'What tools power LTO Reviewer?'],
-  'https://1968-clothing.vercel.app/': ['What did John build for 1968 Clothing?'],
-  '/experience': ['What kind of IT support has John done?'],
-  '/practice': ['What networking tools does John use?'],
-  '/credentials': ['Which networking credentials does John list?'],
-  '/design': ['What kind of design work is in the archive?']
-};
-const generalFollowups = ['What other projects has John built?', 'What technical skills does John use?', 'Where can I find John’s résumé?'];
-
-function showFollowups(sources) {
-  const suggestions = [...new Set([...sources.flatMap(source => followupsBySource[source.href] || []), ...generalFollowups])]
-    .filter(question => !askedQuestions.has(question.toLowerCase()))
-    .slice(0, 3);
-  askFollowups.replaceChildren(...suggestions.map(question => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = question;
-    return button;
-  }));
-  askFollowups.hidden = !suggestions.length;
-}
-
 function showPortfolioLookup(askAnswer, question, notice) {
   const query = question.toLowerCase();
   const project = [
@@ -97,7 +72,7 @@ function showPortfolioLookup(askAnswer, question, notice) {
     [/\b(1968|clothing|streetwear|storefront)\b/, 'clothing']
   ].find(([pattern]) => pattern.test(query));
   const message = document.createElement('p');
-  message.textContent = notice || 'AI answers are temporarily unavailable.';
+  message.textContent = notice || 'Replies are temporarily unavailable.';
   askAnswer.replaceChildren(message);
   if (project) {
     const study = CASE_STUDIES[project[1]];
@@ -120,36 +95,41 @@ function resetAsk() {
   askSubmit.disabled = false;
   askQuestion.value = '';
   askQuestion.placeholder = 'Type a question…';
-  askHistory.length = 0;
-  askedQuestions.clear();
   askThread.replaceChildren();
   askThread.hidden = true;
-  askFollowups.replaceChildren();
-  askFollowups.hidden = true;
+  askSkip.hidden = true;
+  askForm.hidden = false;
+  askSkip.onclick = null;
   askStatus.textContent = '';
   askPrompt.hidden = false;
   askReset.hidden = true;
 }
 
-async function readAskStream(response, draw) {
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let pending = '';
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) throw new Error('Incomplete reply');
-      pending += value;
-      const lines = pending.split('\n');
-      pending = lines.pop();
-      for (const line of lines) {
-        const event = JSON.parse(line);
-        if (event.type === 'preview') draw(event.answer);
-        if (event.type === 'done') return event;
-        if (event.type === 'error') throw new Error('Reply failed');
-      }
+function waitForAskBeat(milliseconds, signal) {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise(resolve => {
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
     }
-  } finally {
-    await reader.cancel().catch(() => {});
+    const timer = setTimeout(finish, milliseconds);
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
+
+async function playAskSlides(present, signal) {
+  await waitForAskBeat(reducedMotion.matches ? 350 : 700, signal);
+  if (reducedMotion.matches || signal.aborted) return;
+
+  const slides = [
+    ['A small portfolio, built in Cebu.', 1600],
+    ['PasaHERO helps commuters plan a jeepney trip around Cebu City.', 2200]
+  ];
+  for (const [line, duration] of slides) {
+    if (signal.aborted) return;
+    present(line);
+    await waitForAskBeat(duration, signal);
   }
 }
 
@@ -157,105 +137,82 @@ async function answerQuestion(question) {
   question = question.trim();
   if (!question || askRequest) return;
   const request = new AbortController();
+  const presentation = new AbortController();
+  const slideSignal = AbortSignal.any([request.signal, presentation.signal]);
   askRequest = request;
   askSubmit.disabled = true;
   askQuestion.value = '';
-  askQuestion.placeholder = 'Ask a follow-up';
-  askedQuestions.add(question.toLowerCase());
-  const fromSuggestion = document.activeElement?.closest('.ask-suggestions');
+  askQuestion.placeholder = 'Ask another question';
   askPrompt.hidden = true;
-  askFollowups.hidden = true;
   askReset.hidden = false;
   askThread.hidden = false;
-  if (fromSuggestion) askThread.focus({ preventScroll: true });
+  askSkip.hidden = reducedMotion.matches;
+  askSkip.onclick = () => presentation.abort();
+
   const turn = document.createElement('article');
   turn.className = 'ask-turn';
   const label = document.createElement('h3');
   label.textContent = question;
   const askAnswer = document.createElement('div');
   askAnswer.className = 'ask-answer';
-  const answer = document.createElement('p');
-  answer.textContent = 'thinking…';
-  askAnswer.append(answer);
   turn.append(label, askAnswer);
-  askThread.append(turn);
-  askThread.scrollTop = askThread.scrollHeight;
-  askStatus.textContent = 'Thinking.';
-  const draw = text => {
-    const nearBottom = askThread.scrollHeight - askThread.scrollTop - askThread.clientHeight < 56;
-    askAnswer.classList.remove('is-thinking');
-    answer.textContent = text;
-    askAnswer.classList.add('answer-ready');
-    if (nearBottom) askThread.scrollTop = askThread.scrollHeight;
-  };
+  askThread.replaceChildren(turn);
+  askThread.focus({ preventScroll: true });
+  askForm.hidden = true;
+
+  function present(text, thinking = false) {
+    const line = document.createElement('p');
+    line.textContent = text;
+    if (!thinking) line.className = 'answer-ready';
+    askAnswer.classList.toggle('is-thinking', thinking);
+    askAnswer.replaceChildren(line);
+    askThread.scrollTop = 0;
+    askStatus.textContent = text;
+  }
+
+  present('thinking…', true);
   try {
-    const response = await fetch('/api/ask', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson, application/json' },
-      body: JSON.stringify({ question, history: askHistory }),
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(22_000)])
-    });
-    const result = response.headers.get('Content-Type')?.includes('application/x-ndjson')
-      ? await readAskStream(response, text => { if (askRequest === request) draw(text); })
-      : await response.json();
-    if (askRequest !== request) return;
-    if (askRequest !== request) return;
-    if (!response.ok) {
-      showPortfolioLookup(askAnswer, question, result.error);
-      askStatus.textContent = 'AI answer unavailable.';
-      return;
-    }
-    draw(result.answer);
-    if (result.sources.length) {
-      askHistory.push({ question, answer: result.answer });
-      if (askHistory.length > 3) askHistory.shift();
-      const sources = document.createElement('ul');
-      sources.className = 'ask-sources';
-      sources.setAttribute('aria-label', 'Portfolio sources');
-      result.sources.forEach(source => {
-        const item = document.createElement('li');
-        const link = document.createElement('a');
-        link.className = 'text-link';
-        link.href = source.href;
-        link.textContent = source.label + ' →';
-        link.addEventListener('click', () => askDialog.close());
-        item.append(link);
-        sources.append(item);
-      });
-      askAnswer.append(sources);
-    }
-    showFollowups(result.sources);
-    const nearBottom = askThread.scrollHeight - askThread.scrollTop - askThread.clientHeight < 100;
-    if (nearBottom) askThread.scrollTop = askThread.scrollHeight;
-    askStatus.textContent = 'Answer received. ' + result.answer;
-  } catch {
+    const [result] = await Promise.all([
+      fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ question }),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(12_000)])
+      }).then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || 'Replies are temporarily unavailable.');
+        return body;
+      }),
+      playAskSlides(present, slideSignal)
+    ]);
+    if (askRequest === request) present(result.answer);
+  } catch (error) {
     if (askRequest === request) {
       askAnswer.classList.remove('is-thinking');
-      showPortfolioLookup(askAnswer, question);
-      askStatus.textContent = 'AI answer unavailable.';
+      showPortfolioLookup(askAnswer, question, error.message);
+      askStatus.textContent = 'Reply unavailable.';
     }
   } finally {
+    presentation.abort();
     if (askRequest === request) {
+      const moveFocus = document.activeElement === askSkip;
       askRequest = undefined;
       askSubmit.disabled = false;
+      askForm.hidden = false;
+      askSkip.hidden = true;
+      askSkip.onclick = null;
+      if (moveFocus) askThread.focus({ preventScroll: true });
     }
   }
 }
 
 askDialog.addEventListener('close', () => {
-  if (askDialog.open) return;
-  askRequest?.abort();
-  askRequest = undefined;
-  askSubmit.disabled = false;
+  if (!askDialog.open) resetAsk();
 });
 
-askDialog.querySelector('form').addEventListener('submit', event => {
+askForm.addEventListener('submit', event => {
   event.preventDefault();
   answerQuestion(askQuestion.value);
-});
-askDialog.addEventListener('click', event => {
-  const suggestion = event.target.closest('.ask-suggestions button');
-  if (suggestion) answerQuestion(suggestion.textContent);
 });
 askReset.addEventListener('click', () => {
   resetAsk();
