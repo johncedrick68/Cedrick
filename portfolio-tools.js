@@ -335,6 +335,8 @@ const wpmOutput = document.getElementById('typing-wpm');
 const accuracyOutput = document.getElementById('typing-accuracy');
 const timeOutput = document.getElementById('typing-time');
 const typingResult = document.getElementById('typing-result');
+const typingRound = typingDialog.querySelector('.typing-round');
+const TYPING_STATS_INTERVAL = 250;
 const typingKeyboard = typingDialog.querySelector('.typing-keyboard');
 const guideKeys = new Map();
 for (const keys of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' ']) {
@@ -348,11 +350,6 @@ for (const keys of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' ']) {
     row.append(key);
   }
   typingKeyboard.append(row);
-}
-
-function updateKeyboard() {
-  const next = passage[typingInput.value.length]?.toLowerCase();
-  guideKeys.forEach((key, character) => key.toggleAttribute('data-next', character === next));
 }
 
 let typingStart = null;
@@ -377,6 +374,7 @@ function loadTypingPassage() {
 }
 
 let cursorCharacter;
+let nextGuideKey;
 let previousText = '';
 let correctCharacters = 0;
 
@@ -386,26 +384,39 @@ function updateTypingCursor() {
   cursorCharacter?.removeAttribute('data-cursor');
   next?.setAttribute('data-cursor', '');
   cursorCharacter = next;
+
+  const guideKey = guideKeys.get(passage[typingInput.selectionEnd]);
+  if (guideKey === nextGuideKey) return;
+  nextGuideKey?.removeAttribute('data-next');
+  guideKey?.setAttribute('data-next', '');
+  nextGuideKey = guideKey;
+}
+
+function updateTypedCharacters(text) {
+  const sharedPrefix = text.startsWith(previousText) || previousText.startsWith(text)
+    ? Math.min(text.length, previousText.length)
+    : 0;
+  const changedEnd = Math.min(passage.length, Math.max(text.length, previousText.length));
+  for (let index = sharedPrefix; index < changedEnd; index++) {
+    if (text[index] === previousText[index]) continue;
+    const match = text[index] === passage[index];
+    correctCharacters += Number(match) - Number(previousText[index] === passage[index]);
+    const span = passageCharacters[index];
+    span.classList.toggle('typed-correct', match);
+    span.classList.toggle('typed-error', index < text.length && !match);
+  }
+  previousText = text;
 }
 
 function updateTypingMetrics() {
-  const text = typingInput.value;
   const elapsed = typingStart === null ? 0 : (performance.now() - typingStart) / 1000;
-  if (text !== previousText) {
-    for (let index = 0; index < Math.max(text.length, previousText.length); index++) {
-      if (text[index] === previousText[index]) continue;
-      const match = text[index] === passage[index];
-      correctCharacters += Number(match) - Number(previousText[index] === passage[index]);
-      const span = passageCharacters[index];
-      span.classList.toggle('typed-correct', match);
-      span.classList.toggle('typed-error', index < text.length && !match);
-    }
-    previousText = text;
-  }
-  wpmOutput.value = Math.round((correctCharacters / 5) * 60 / Math.max(elapsed, 1));
-  accuracyOutput.value = `${text.length ? Math.round(correctCharacters / text.length * 100) : 100}%`;
-  timeOutput.value = elapsed ? elapsed.toFixed(1) + ' s' : '0 s';
-  return { elapsed, wpm: Number(wpmOutput.value) };
+  const wpm = Math.round((correctCharacters / 5) * 60 / Math.max(elapsed, 1));
+  const accuracy = previousText.length ? Math.round(correctCharacters / previousText.length * 100) : 100;
+  const time = elapsed ? elapsed.toFixed(1) + ' s' : '0 s';
+  if (wpmOutput.value !== String(wpm)) wpmOutput.value = String(wpm);
+  if (accuracyOutput.value !== accuracy + '%') accuracyOutput.value = accuracy + '%';
+  if (timeOutput.value !== time) timeOutput.value = time;
+  return { elapsed, wpm };
 }
 
 function restartTyping() {
@@ -414,25 +425,26 @@ function restartTyping() {
   typingInput.value = '';
   typingInput.readOnly = false;
   typingResult.hidden = true;
-  typingDialog.querySelector('.typing-round').hidden = false;
+  typingRound.hidden = false;
   previousText = '';
   correctCharacters = 0;
   loadTypingPassage();
   updateTypingMetrics();
   updateTypingCursor();
-  updateKeyboard();
 }
 
-typingInput.addEventListener('input', () => {
+function handleTypingInput(event) {
+  if (typingInput.readOnly) return;
   if (typingStart === null && typingInput.value) {
     typingStart = performance.now();
-    typingTimer = setInterval(updateTypingMetrics, 250);
+    typingTimer = setInterval(updateTypingMetrics, TYPING_STATS_INTERVAL);
   }
-  const score = updateTypingMetrics();
+  updateTypedCharacters(typingInput.value);
   updateTypingCursor();
-  updateKeyboard();
-  if (typingInput.value.length !== passage.length) return;
+  if (event.isComposing || typingInput.value.length < passage.length) return;
+
   clearInterval(typingTimer);
+  const score = updateTypingMetrics();
   typingInput.readOnly = true;
   const raw = Math.round(passage.length * 12 / Math.max(score.elapsed, 1));
   document.getElementById('score-wpm').textContent = score.wpm;
@@ -443,10 +455,13 @@ typingInput.addEventListener('input', () => {
   sessionBest = Math.max(sessionBest ?? 0, score.wpm);
   document.getElementById('score-best').textContent =
     (improved ? 'new session best' : 'session best') + ' · ' + sessionBest + ' wpm';
-  typingDialog.querySelector('.typing-round').hidden = true;
+  typingRound.hidden = true;
   typingResult.hidden = false;
-  typingResult.focus();
-});
+  typingResult.focus({ preventScroll: true });
+}
+
+typingInput.addEventListener('input', handleTypingInput);
+typingInput.addEventListener('compositionend', handleTypingInput);
 
 typingInput.addEventListener('beforeinput', event => {
   if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') event.preventDefault();
