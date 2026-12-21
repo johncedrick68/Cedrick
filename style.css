@@ -1481,6 +1481,15 @@ body:has(.command-dialog[open]) { overflow: hidden; }
   border-inline-start: 2px solid var(--ink);
   content: '';
 }
+@media (prefers-reduced-motion: no-preference) {
+  .typing-surface:focus-within [data-cursor]::before {
+    animation: typing-caret-settle .09s var(--ease-out);
+  }
+}
+@keyframes typing-caret-settle {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
 .typing-keyboard {
   display: grid;
   justify-items: center;

@@ -349,8 +349,11 @@ const timeOutput = document.getElementById('typing-time');
 const typingResult = document.getElementById('typing-result');
 const typingRound = typingDialog.querySelector('.typing-round');
 const TYPING_STATS_INTERVAL = 250;
+const TYPING_KEY_RELEASE_MS = 135;
 const typingKeyboard = typingDialog.querySelector('.typing-keyboard');
+const compactTypingKeyboard = window.matchMedia('(max-width: 480px), (hover: none) and (pointer: coarse)');
 const guideKeys = new Map();
+const keyPressAnimations = new WeakMap();
 for (const keys of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' ']) {
   const row = document.createElement('div');
   row.className = 'typing-keyboard-row';
@@ -474,6 +477,21 @@ function handleTypingInput(event) {
 
 typingInput.addEventListener('input', handleTypingInput);
 typingInput.addEventListener('compositionend', handleTypingInput);
+typingInput.addEventListener('keydown', event => {
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+      compactTypingKeyboard.matches || reducedMotion.matches) return;
+
+  const key = guideKeys.get(event.key.toLowerCase());
+  if (!key?.animate) return;
+
+  keyPressAnimations.get(key)?.cancel();
+  const animation = key.animate([
+    { transform: 'translateY(2px) scale(.96)', offset: 0 },
+    { transform: 'translateY(2px) scale(.96)', offset: .22 },
+    { transform: 'none' },
+  ], { duration: TYPING_KEY_RELEASE_MS, easing: 'ease-out' });
+  keyPressAnimations.set(key, animation);
+});
 
 typingInput.addEventListener('beforeinput', event => {
   if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') event.preventDefault();
